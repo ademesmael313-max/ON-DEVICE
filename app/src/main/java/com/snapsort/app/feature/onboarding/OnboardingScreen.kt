@@ -8,14 +8,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,6 +25,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.snapsort.app.R
+import com.snapsort.app.core.ui.components.PrimaryButton
 
 private data class OnboardingFeature(
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -109,16 +108,12 @@ fun OnboardingScreen(
             }
         }
         Spacer(modifier = Modifier.height(32.dp))
-        Button(
+        PrimaryButton(
+            text = stringResource(R.string.onboarding_get_started),
             onClick = {
                 viewModel.onFinished()
                 onFinished()
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .sizeIn(minHeight = 48.dp)
-        ) {
-            Text(text = stringResource(R.string.onboarding_get_started))
-        }
+            }
+        )
     }
 }

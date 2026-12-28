@@ -22,7 +22,7 @@
     <string name="home_permission_open_settings">Open settings</string>
     <string name="home_permission_denied_message">Photo access is off. You can turn it on in Settings whenever you are ready.</string>
     <string name="home_screenshot_description">Screenshot taken on %1$s</string>
-    <string name="home_screenshot_count">%1$d screenshots</string>
+    <string name="home_screenshots_suffix">screenshots</string>
     <string name="home_loading">Loading screenshots</string>
     <string name="home_error_title">Couldn’t load screenshots</string>
 
@@ -40,7 +40,7 @@
     <string name="folders_title">Folders</string>
     <string name="folders_empty_title">No folders yet</string>
     <string name="folders_empty_message">Built-in folders appear here after the first scan.</string>
-    <string name="folders_screenshot_count">%1$d screenshots</string>
+    <string name="folders_screenshots_suffix">screenshots</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -92,4 +92,26 @@
     <string name="settings_rules_title">Auto-sort rules</string>
     <string name="settings_paywall_title">SnapSort Pro</string>
     <string name="settings_paywall_description">Custom rules and PDF export</string>
+    <string name="settings_gallery_title">Component gallery</string>
+    <string name="settings_gallery_description">Debug builds only</string>
+
+    <!-- Component gallery (debug only) -->
+    <string name="gallery_title">Components</string>
+    <string name="gallery_section_buttons">Buttons</string>
+    <string name="gallery_demo_button">Primary action</string>
+    <string name="gallery_section_search">Search</string>
+    <string name="gallery_section_tags">Tags</string>
+    <string name="gallery_tag_receipt">Receipts</string>
+    <string name="gallery_tag_address">Address</string>
+    <string name="gallery_tag_transfer">Transfer</string>
+    <string name="gallery_tag_note">Notes</string>
+    <string name="gallery_section_folders">Folders</string>
+    <string name="gallery_section_screenshot">Screenshot card</string>
+    <string name="gallery_screenshot_description">Sample screenshot</string>
+    <string name="gallery_section_loading">Loading</string>
+    <string name="gallery_section_progress">Scan progress</string>
+    <string name="gallery_scan_description">Scanning screenshots, %1$d percent complete</string>
+    <string name="gallery_section_empty">Empty state</string>
+    <string name="gallery_section_counter">Animated counter</string>
+    <string name="gallery_section_bottom_bar">Bottom bar</string>
 </resources>

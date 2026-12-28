@@ -33,3 +33,7 @@ data object PaywallDestination
 
 @Serializable
 data object SettingsDestination
+
+/** Debug-only component gallery (registered only in debug builds). */
+@Serializable
+data object GalleryDestination
