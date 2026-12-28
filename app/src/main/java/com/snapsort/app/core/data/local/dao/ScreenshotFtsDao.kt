@@ -1,5 +1,6 @@
 package com.snapsort.app.core.data.local.dao
 
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -34,6 +35,13 @@ interface ScreenshotFtsDao {
             "WHERE f MATCH :ftsQuery ORDER BY s.dateTakenMillis DESC"
     )
     suspend fun searchOnce(ftsQuery: String): List<ScreenshotEntity>
+
+    @Query(
+        "SELECT s.* FROM screenshots s " +
+            "INNER JOIN screenshots_fts f ON f.rowid = s.id " +
+            "WHERE f MATCH :ftsQuery ORDER BY s.dateTakenMillis DESC"
+    )
+    fun pagingSearch(ftsQuery: String): PagingSource<Int, ScreenshotEntity>
 }
 
 /**

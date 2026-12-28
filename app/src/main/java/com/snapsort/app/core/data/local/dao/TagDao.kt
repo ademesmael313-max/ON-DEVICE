@@ -1,10 +1,11 @@
 package com.snapsort.app.core.data.local.dao
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import com.snapsort.app.core.data.local.entity.ScreenshotTagCrossRef
+import com.snapsort.app.core.data.local.entity.ScreenshotTag
 import com.snapsort.app.core.data.local.entity.TagEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -22,8 +23,17 @@ interface TagDao {
     suspend fun getById(id: Long): TagEntity?
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun attach(crossRef: ScreenshotTagCrossRef)
+    suspend fun attach(crossRef: ScreenshotTag)
 
     @Query("SELECT * FROM tags t INNER JOIN screenshot_tags st ON st.tagId = t.id WHERE st.screenshotId = :screenshotId ORDER BY t.name ASC")
     suspend fun getTagsForScreenshot(screenshotId: Long): List<TagEntity>
+
+    @Delete
+    suspend fun delete(entity: TagEntity)
+
+    @Query("DELETE FROM screenshot_tags WHERE screenshotId = :screenshotId AND tagId = :tagId")
+    suspend fun detach(screenshotId: Long, tagId: Long)
+
+    @Query("DELETE FROM screenshot_tags WHERE screenshotId = :screenshotId")
+    suspend fun deleteTagsForScreenshot(screenshotId: Long)
 }

@@ -7,27 +7,39 @@ import androidx.room.RoomDatabase
 import com.snapsort.app.core.data.local.dao.FolderDao
 import com.snapsort.app.core.data.local.dao.ScreenshotDao
 import com.snapsort.app.core.data.local.dao.ScreenshotFtsDao
+import com.snapsort.app.core.data.local.dao.ExtractedFieldDao
+import com.snapsort.app.core.data.local.dao.RuleDao
 import com.snapsort.app.core.data.local.dao.TagDao
+import com.snapsort.app.core.data.local.migrations.MIGRATION_1_2
 import com.snapsort.app.core.data.local.entity.FolderEntity
 import com.snapsort.app.core.data.local.entity.ScreenshotEntity
 import com.snapsort.app.core.data.local.entity.ScreenshotFts
-import com.snapsort.app.core.data.local.entity.ScreenshotTagCrossRef
+import com.snapsort.app.core.data.local.entity.ExtractedFieldEntity
+import com.snapsort.app.core.data.local.entity.RuleEntity
+import com.snapsort.app.core.data.local.entity.ScreenshotTag
 import com.snapsort.app.core.data.local.entity.TagEntity
 
 /**
- * App database. Version 1. Schema export is disabled for Phase 1;
- * enable it (and check in the schema JSON) before the first release.
+ * App database, version 2.
+ *
+ * v1: screenshots/folders/tags + FTS4 search table.
+ * v2 (Phase 3): `ocrStatus` + `category` on screenshots, new
+ * `rules` and `extracted_fields` tables (see `MIGRATION_1_2`).
+ * Schemas are exported to `app/schemas/` and covered by
+ * migration tests; never use destructive fallback.
  */
 @Database(
     entities = [
         ScreenshotEntity::class,
         FolderEntity::class,
         TagEntity::class,
-        ScreenshotTagCrossRef::class,
-        ScreenshotFts::class
+        ScreenshotTag::class,
+        ScreenshotFts::class,
+        RuleEntity::class,
+        ExtractedFieldEntity::class
     ],
-    version = 1,
-    exportSchema = false
+    version = 2,
+    exportSchema = true
 )
 abstract class SnapSortDatabase : RoomDatabase() {
 
@@ -35,12 +47,15 @@ abstract class SnapSortDatabase : RoomDatabase() {
     abstract fun folderDao(): FolderDao
     abstract fun tagDao(): TagDao
     abstract fun screenshotFtsDao(): ScreenshotFtsDao
+    abstract fun ruleDao(): RuleDao
+    abstract fun extractedFieldDao(): ExtractedFieldDao
 
     companion object {
         const val DATABASE_NAME = "snapsort.db"
 
         fun create(context: Context): SnapSortDatabase =
             Room.databaseBuilder(context, SnapSortDatabase::class.java, DATABASE_NAME)
+                .addMigrations(MIGRATION_1_2)
                 .build()
     }
 }

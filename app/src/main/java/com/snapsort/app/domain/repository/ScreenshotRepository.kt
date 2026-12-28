@@ -1,11 +1,17 @@
 package com.snapsort.app.domain.repository
 
+import com.snapsort.app.domain.model.OcrStatus
 import com.snapsort.app.domain.model.Screenshot
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Screenshot data access. Phase 1 exposes database reads/writes only;
- * MediaStore scanning and OCR land in Phase 2 behind this interface.
+ * Screenshot data access.
+ *
+ * Writes keep the FTS4 index in sync with the screenshot row in the
+ * same transaction ([upsert], [update], [delete], [updateOcrResult]),
+ * so full-text search never observes a row without its index entry
+ * (or vice versa). Implementations run all disk work on background
+ * dispatchers.
  */
 interface ScreenshotRepository {
 
@@ -18,4 +24,27 @@ interface ScreenshotRepository {
     suspend fun getById(id: Long): Screenshot?
 
     suspend fun count(): Int
+
+    /** Insert or replace; returns the row id. Syncs the FTS row. */
+    suspend fun upsert(screenshot: Screenshot): Long
+
+    /** Update an existing row; syncs the FTS row. */
+    suspend fun update(screenshot: Screenshot)
+
+    /** Delete the row, its FTS entry, and its tag links. */
+    suspend fun delete(id: Long)
+
+    suspend fun setFavorite(id: Long, isFavorite: Boolean)
+
+    /**
+     * Persist an OCR outcome for [id] and re-index its text in the
+     * same transaction. [status] is typically [OcrStatus.DONE].
+     */
+    suspend fun updateOcrResult(
+        id: Long,
+        ocrText: String,
+        ocrLanguage: String?,
+        status: OcrStatus,
+        scannedAtMillis: Long?
+    )
 }

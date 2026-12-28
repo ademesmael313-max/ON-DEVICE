@@ -6,7 +6,10 @@ import com.snapsort.app.core.data.local.SnapSortDatabase
 import com.snapsort.app.core.data.local.dao.FolderDao
 import com.snapsort.app.core.data.local.dao.ScreenshotDao
 import com.snapsort.app.core.data.local.dao.ScreenshotFtsDao
+import com.snapsort.app.core.data.local.dao.ExtractedFieldDao
+import com.snapsort.app.core.data.local.dao.RuleDao
 import com.snapsort.app.core.data.local.dao.TagDao
+import com.snapsort.app.core.data.local.migrations.MIGRATION_1_2
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -26,7 +29,8 @@ object DatabaseModule {
             context,
             SnapSortDatabase::class.java,
             SnapSortDatabase.DATABASE_NAME
-        ).build()
+        ).addMigrations(MIGRATION_1_2)
+            .build()
     }
 
     @Provides
@@ -40,4 +44,11 @@ object DatabaseModule {
 
     @Provides
     fun provideScreenshotFtsDao(db: SnapSortDatabase): ScreenshotFtsDao = db.screenshotFtsDao()
+
+    @Provides
+    fun provideRuleDao(db: SnapSortDatabase): RuleDao = db.ruleDao()
+
+    @Provides
+    fun provideExtractedFieldDao(db: SnapSortDatabase): ExtractedFieldDao =
+        db.extractedFieldDao()
 }

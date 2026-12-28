@@ -5,9 +5,9 @@ device, reads their text on-device, tags them, sorts them into folders, and
 makes them searchable. Screenshot images and recognized text are never
 uploaded.
 
-## Current state: Phase 2 — design & motion system
+## Current state: Phase 3 — data layer
 
-Goal: a distinctive, high-craft look that every later screen reuses.
+Goal: fast, safe local storage (Room + FTS4 + DataStore), with migrations and DAO tests.
 
 - **Tokens** (`core/ui/theme/`): electric-violet palette over warm
   off-white (light) / deep ink (dark), with a distinct color per
@@ -29,6 +29,12 @@ Goal: a distinctive, high-craft look that every later screen reuses.
 - **Gallery**: debug-only component gallery (Settings → Component
   gallery in debug builds; route not registered in release), with
   Compose previews in light and dark themes.
+- **Data layer**: Room v2 database (screenshots with `ocrStatus` +
+  `category`, folders, tags, rules, extracted fields) with an FTS4
+  index kept in sync transactionally on every write; Flow + Paging
+  DAOs; repository interfaces in `domain/`, implementations in
+  `core/data/`; DataStore for settings and scan progress; exported
+  schemas in `app/schemas/` with a tested v1→v2 migration.
 
 Packages: `core/` (`common`, `data`, `ui`), `domain/`, `feature/`
 (`onboarding`, `home`, `folders`, `search`, `detail`, `rules`,

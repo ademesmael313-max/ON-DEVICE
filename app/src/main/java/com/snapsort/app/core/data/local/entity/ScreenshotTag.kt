@@ -12,7 +12,7 @@ import androidx.room.Index
         Index(value = ["tagId"])
     ]
 )
-data class ScreenshotTagCrossRef(
+data class ScreenshotTag(
     val screenshotId: Long,
     val tagId: Long
 )

@@ -1,9 +1,11 @@
 package com.snapsort.app.core.data.local.dao
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import com.snapsort.app.core.data.local.entity.FolderEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -29,6 +31,15 @@ interface FolderDao {
             "GROUP BY f.id ORDER BY f.sortOrder ASC, f.name ASC"
     )
     fun observeAllWithCounts(): Flow<List<FolderWithCount>>
+
+    @Update
+    suspend fun update(entity: FolderEntity)
+
+    @Delete
+    suspend fun delete(entity: FolderEntity)
+
+    @Query("DELETE FROM folders WHERE id = :id")
+    suspend fun deleteById(id: Long)
 
     @Query("SELECT * FROM folders WHERE isBuiltIn = 1 ORDER BY sortOrder ASC")
     suspend fun getBuiltIns(): List<FolderEntity>

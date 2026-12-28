@@ -9,4 +9,9 @@ interface FolderRepository {
     fun observeAll(): Flow<List<Folder>>
 
     suspend fun getById(id: Long): Folder?
+
+    /** Insert or replace; returns the row id. */
+    suspend fun upsert(folder: Folder): Long
+
+    suspend fun delete(id: Long)
 }

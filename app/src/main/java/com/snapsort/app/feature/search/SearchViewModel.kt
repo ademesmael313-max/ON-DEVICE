@@ -72,6 +72,6 @@ class SearchViewModel @Inject constructor(
         val q = query.lowercase()
         return screenshot.displayName.lowercase().contains(q) ||
             screenshot.ocrText.lowercase().contains(q) ||
-            (screenshot.classification?.lowercase()?.contains(q) ?: false)
+            (screenshot.category?.lowercase()?.contains(q) ?: false)
     }
 }

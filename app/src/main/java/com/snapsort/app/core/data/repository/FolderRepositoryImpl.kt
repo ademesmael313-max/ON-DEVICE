@@ -4,6 +4,7 @@ import com.snapsort.app.core.common.DefaultDispatcher
 import com.snapsort.app.core.common.IoDispatcher
 import com.snapsort.app.core.data.local.BuiltInFolders
 import com.snapsort.app.core.data.local.dao.FolderDao
+import com.snapsort.app.core.data.local.entity.FolderEntity
 import com.snapsort.app.domain.model.Folder
 import com.snapsort.app.domain.repository.FolderRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -57,6 +58,25 @@ class FolderRepositoryImpl(
                 )
             }
         }
+
+    override suspend fun upsert(folder: Folder): Long =
+        withContext(ioDispatcher) {
+            folderDao.insert(
+                FolderEntity(
+                    id = folder.id,
+                    name = folder.name,
+                    iconName = folder.iconName,
+                    colorArgb = folder.colorArgb,
+                    isBuiltIn = folder.isBuiltIn,
+                    sortOrder = folder.sortOrder,
+                    createdAtMillis = System.currentTimeMillis()
+                )
+            )
+        }
+
+    override suspend fun delete(id: Long) {
+        withContext(ioDispatcher) { folderDao.deleteById(id) }
+    }
 
     /**
      * Inserts built-in folders if missing. Safe to call repeatedly;
