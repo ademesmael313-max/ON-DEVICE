@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SnapSort</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_folders">Folders</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_home_content_description">Home tab</string>
+    <string name="nav_search_content_description">Search tab</string>
+    <string name="nav_folders_content_description">Folders tab</string>
+    <string name="nav_settings_content_description">Settings tab</string>
+
+    <!-- Home -->
+    <string name="home_title">Screenshots</string>
+    <string name="home_empty_title">No screenshots sorted yet</string>
+    <string name="home_empty_message">SnapSort will scan your screenshots on this device and sort them automatically. Your images and text never leave your phone.</string>
+    <string name="home_permission_title">Allow SnapSort to find your screenshots</string>
+    <string name="home_permission_message">SnapSort needs photo access to read screenshots on this device. Nothing is uploaded.</string>
+    <string name="home_permission_grant">Allow photo access</string>
+    <string name="home_permission_open_settings">Open settings</string>
+    <string name="home_permission_denied_message">Photo access is off. You can turn it on in Settings whenever you are ready.</string>
+    <string name="home_screenshot_description">Screenshot taken on %1$s</string>
+    <string name="home_screenshot_count">%1$d screenshots</string>
+    <string name="home_loading">Loading screenshots</string>
+
+    <!-- Search -->
+    <string name="search_title">Search</string>
+    <string name="search_hint">Search text in screenshots</string>
+    <string name="search_empty_title">Search your screenshots</string>
+    <string name="search_empty_message">Type to search text recognized on this device, tags, and folders.</string>
+    <string name="search_no_results_title">No matches</string>
+    <string name="search_no_results_message">Nothing matched “%1$s”. Try different words.</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_result_count">%1$d results</string>
+
+    <!-- Folders -->
+    <string name="folders_title">Folders</string>
+    <string name="folders_empty_title">No folders yet</string>
+    <string name="folders_empty_message">Built-in folders appear here after the first scan.</string>
+    <string name="folders_screenshot_count">%1$d screenshots</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_theme_title">Theme</string>
+    <string name="settings_theme_description">Choose how SnapSort looks. System follows your device setting.</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_reduced_motion_title">Reduce motion</string>
+    <string name="settings_reduced_motion_description">Turn off non-essential animations. Follow system uses your device setting.</string>
+    <string name="settings_reduced_motion_system">Follow system</string>
+    <string name="settings_reduced_motion_on">On</string>
+    <string name="settings_reduced_motion_off">Off</string>
+    <string name="settings_privacy_title">Privacy</string>
+    <string name="settings_privacy_message">All scanning, text recognition, and sorting happen on this device. Screenshot images and recognized text are never uploaded, and no analytics contain recognized text.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_welcome_title">Welcome to SnapSort</string>
+    <string name="onboarding_welcome_message">Find any screenshot by the text inside it. SnapSort scans, reads, tags, and sorts your screenshots automatically — all on this device.</string>
+    <string name="onboarding_feature_scan_title">Reads text on device</string>
+    <string name="onboarding_feature_scan_description">Text recognition runs locally. Your screenshots and their text are never uploaded.</string>
+    <string name="onboarding_feature_search_title">Search everything</string>
+    <string name="onboarding_feature_search_description">Search receipts, addresses, transfers, and notes by any word inside them.</string>
+    <string name="onboarding_feature_folders_title">Sorted for you</string>
+    <string name="onboarding_feature_folders_description">Screenshots are tagged and sorted into folders in the background. Originals are never moved or deleted without your confirmation.</string>
+    <string name="onboarding_get_started">Get started</string>
+</resources>
