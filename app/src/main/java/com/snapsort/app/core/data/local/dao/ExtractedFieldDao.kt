@@ -14,6 +14,9 @@ interface ExtractedFieldDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: ExtractedFieldEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(entities: List<ExtractedFieldEntity>)
+
     @Query("SELECT * FROM extracted_fields WHERE screenshotId = :screenshotId ORDER BY type ASC, value ASC")
     fun observeForScreenshot(screenshotId: Long): Flow<List<ExtractedFieldEntity>>
 

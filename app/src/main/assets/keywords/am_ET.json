@@ -1,0 +1,76 @@
+{
+  "language": "am",
+  "region": "ET",
+  "categories": {
+    "RECEIPT": {
+      "keywords": [
+        {"term": "የክፍያ ደረሰኝ", "weight": 6},
+        {"term": "ደረሰኝ", "weight": 5},
+        {"term": "ክፍያ", "weight": 3},
+        {"term": "ግዢ", "weight": 3},
+        {"term": "ሱቅ", "weight": 2},
+        {"term": "ድምር", "weight": 2}
+      ],
+      "patterns": []
+    },
+    "MONEY_TRANSFER": {
+      "keywords": [
+        {"term": "ሞባይል ገንዘብ", "weight": 5},
+        {"term": "ማስተላለፍ", "weight": 5},
+        {"term": "ገንዘብ ተልኳል", "weight": 5},
+        {"term": "ገንዘብ", "weight": 2},
+        {"term": "ባንክ", "weight": 3},
+        {"term": "ተቀብለሃል", "weight": 3}
+      ],
+      "patterns": []
+    },
+    "ADDRESS": {
+      "keywords": [
+        {"term": "አድራሻ", "weight": 6},
+        {"term": "አዲስ አበባ", "weight": 3},
+        {"term": "ቤት ቁጥር", "weight": 3},
+        {"term": "ወረዳ", "weight": 3},
+        {"term": "ቀበሌ", "weight": 3},
+        {"term": "መንገድ", "weight": 2},
+        {"term": "ከተማ", "weight": 2}
+      ],
+      "patterns": []
+    },
+    "NOTE": {
+      "keywords": [
+        {"term": "ማስታወሻዎች", "weight": 5},
+        {"term": "ማስታወሻ", "weight": 5},
+        {"term": "አስታዋሽ", "weight": 3},
+        {"term": "ተግባር", "weight": 2}
+      ],
+      "patterns": []
+    },
+    "CHAT": {
+      "keywords": [
+        {"term": "ዋትስአፕ", "weight": 4},
+        {"term": "ውይይት", "weight": 4},
+        {"term": "መልእክት", "weight": 3},
+        {"term": "ቻት", "weight": 4}
+      ],
+      "patterns": []
+    },
+    "CODE_TICKET": {
+      "keywords": [
+        {"term": "ትኬት", "weight": 5},
+        {"term": "ኮድ", "weight": 4},
+        {"term": "ማስያዝ", "weight": 3},
+        {"term": "ጉዞ", "weight": 2}
+      ],
+      "patterns": []
+    },
+    "OTHER": {
+      "keywords": [
+        {"term": "ቅንብሮች", "weight": 3},
+        {"term": "ምናሌ", "weight": 2},
+        {"term": "ባትሪ", "weight": 2},
+        {"term": "ካሜራ", "weight": 2}
+      ],
+      "patterns": []
+    }
+  }
+}

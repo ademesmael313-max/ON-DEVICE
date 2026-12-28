@@ -1,0 +1,219 @@
+{
+  "language": "en",
+  "categories": {
+    "RECEIPT": {
+      "keywords": [
+        {"term": "receipt", "weight": 5},
+        {"term": "invoice", "weight": 4},
+        {"term": "e-receipt", "weight": 5},
+        {"term": "subtotal", "weight": 4},
+        {"term": "cashier", "weight": 3},
+        {"term": "merchant", "weight": 3},
+        {"term": "purchase", "weight": 4},
+        {"term": "order total", "weight": 4},
+        {"term": "total amount", "weight": 3},
+        {"term": "total", "weight": 2},
+        {"term": "tax", "weight": 2},
+        {"term": "vat", "weight": 2},
+        {"term": "paid", "weight": 2},
+        {"term": "payment", "weight": 2},
+        {"term": "item", "weight": 2},
+        {"term": "qty", "weight": 3},
+        {"term": "quantity", "weight": 2},
+        {"term": "price", "weight": 2},
+        {"term": "thank you for your purchase", "weight": 4},
+        {"term": "thank you for shopping", "weight": 4},
+        {"term": "store", "weight": 2},
+        {"term": "supermarket", "weight": 3},
+        {"term": "barcode", "weight": 1},
+        {"term": "terminal", "weight": 2},
+        {"term": "bill", "weight": 3},
+        {"term": "billing", "weight": 3},
+        {"term": "amount due", "weight": 3}
+      ],
+      "patterns": [
+        {"regex": "(?:[$€£¥]|\\b(?:USD|EUR|GBP|ETB|KES|AED|INR|JPY)\\b)\\s?\\d[\\d,]*(?:\\.\\d{1,2})?", "weight": 2, "label": "currency amount"},
+        {"regex": "total\\s*[:\\-]", "weight": 3, "label": "total label"},
+        {"regex": "order\\s*#?\\s*\\d{3,}", "weight": 3, "label": "order number"},
+        {"regex": "\\b\\d{1,2}[/\\-]\\d{1,2}[/\\-]\\d{2,4}\\b", "weight": 1, "label": "date"}
+      ]
+    },
+    "MONEY_TRANSFER": {
+      "keywords": [
+        {"term": "money transfer", "weight": 6},
+        {"term": "transfer", "weight": 5},
+        {"term": "you sent", "weight": 4},
+        {"term": "sent to", "weight": 3},
+        {"term": "money sent", "weight": 5},
+        {"term": "you received", "weight": 4},
+        {"term": "received from", "weight": 3},
+        {"term": "sent", "weight": 2},
+        {"term": "received", "weight": 2},
+        {"term": "transaction id", "weight": 4},
+        {"term": "transaction", "weight": 3},
+        {"term": "reference number", "weight": 4},
+        {"term": "reference", "weight": 2},
+        {"term": "beneficiary", "weight": 3},
+        {"term": "recipient", "weight": 3},
+        {"term": "account number", "weight": 3},
+        {"term": "mobile money", "weight": 5},
+        {"term": "telebirr", "weight": 4},
+        {"term": "bank transfer", "weight": 5},
+        {"term": "wire transfer", "weight": 5},
+        {"term": "remittance", "weight": 4},
+        {"term": "deposit", "weight": 2},
+        {"term": "withdrawal", "weight": 2},
+        {"term": "balance", "weight": 2},
+        {"term": "confirmation number", "weight": 3}
+      ],
+      "patterns": [
+        {"regex": "transfer[s]?\\s+(?:confirmed|successful|complete|completed)", "weight": 5, "label": "transfer confirmed"},
+        {"regex": "(?:[$€£¥]|\\b(?:USD|EUR|GBP|ETB|KES|AED|INR|JPY)\\b)\\s?\\d[\\d,]*(?:\\.\\d{1,2})?", "weight": 2, "label": "currency amount"},
+        {"regex": "(?:ref(?:erence)?\\s*(?:no\\.?|number|id)|transaction\\s*id)\\s*[:#\\-]?", "weight": 4, "label": "transfer reference"}
+      ]
+    },
+    "ADDRESS": {
+      "keywords": [
+        {"term": "address", "weight": 6},
+        {"term": "shipping address", "weight": 6},
+        {"term": "delivery address", "weight": 6},
+        {"term": "home address", "weight": 6},
+        {"term": "deliver to", "weight": 4},
+        {"term": "delivered to", "weight": 3},
+        {"term": "street", "weight": 3},
+        {"term": "avenue", "weight": 3},
+        {"term": "road", "weight": 2},
+        {"term": "boulevard", "weight": 3},
+        {"term": "lane", "weight": 2},
+        {"term": "po box", "weight": 4},
+        {"term": "p.o. box", "weight": 4},
+        {"term": "postal code", "weight": 3},
+        {"term": "zip code", "weight": 3},
+        {"term": "house number", "weight": 3},
+        {"term": "house no", "weight": 3},
+        {"term": "apartment", "weight": 3},
+        {"term": "building", "weight": 2},
+        {"term": "city", "weight": 2},
+        {"term": "addis ababa", "weight": 3},
+        {"term": "woreda", "weight": 3},
+        {"term": "kebele", "weight": 3},
+        {"term": "location", "weight": 2},
+        {"term": "get directions", "weight": 3}
+      ],
+      "patterns": [
+        {"regex": "\\d{1,5}\\s+[A-Z][A-Za-z .'-]+?\\b(?:street|st|avenue|ave|road|rd|boulevard|blvd|lane|ln|drive|dr|way|place|pl)\\b", "weight": 5, "label": "street address"},
+        {"regex": "address\\s*[:\\-]", "weight": 5, "label": "address label"},
+        {"regex": "p\\.?o\\.?\\s*box\\s*\\d+", "weight": 4, "label": "post box number"}
+      ]
+    },
+    "NOTE": {
+      "keywords": [
+        {"term": "meeting notes", "weight": 6},
+        {"term": "notes", "weight": 5},
+        {"term": "note", "weight": 5},
+        {"term": "memo", "weight": 4},
+        {"term": "reminder", "weight": 4},
+        {"term": "to-do", "weight": 4},
+        {"term": "todo", "weight": 4},
+        {"term": "to do list", "weight": 5},
+        {"term": "checklist", "weight": 4},
+        {"term": "agenda", "weight": 3},
+        {"term": "minutes", "weight": 3},
+        {"term": "remember to", "weight": 3},
+        {"term": "don't forget", "weight": 3},
+        {"term": "do not forget", "weight": 3},
+        {"term": "journal", "weight": 3},
+        {"term": "diary", "weight": 3},
+        {"term": "idea", "weight": 2},
+        {"term": "draft", "weight": 2},
+        {"term": "task list", "weight": 4},
+        {"term": "shopping list", "weight": 4}
+      ],
+      "patterns": [
+        {"regex": "to[- ]do", "weight": 4, "label": "to-do"}
+      ]
+    },
+    "CHAT": {
+      "keywords": [
+        {"term": "group chat", "weight": 5},
+        {"term": "chat", "weight": 4},
+        {"term": "conversation", "weight": 4},
+        {"term": "whatsapp", "weight": 5},
+        {"term": "telegram", "weight": 4},
+        {"term": "messenger", "weight": 4},
+        {"term": "direct message", "weight": 4},
+        {"term": "last seen", "weight": 4},
+        {"term": "typing", "weight": 3},
+        {"term": "online", "weight": 2},
+        {"term": "reply", "weight": 2},
+        {"term": "message", "weight": 2},
+        {"term": "messages", "weight": 2},
+        {"term": "discord", "weight": 4}
+      ],
+      "patterns": [
+        {"regex": "\\b\\d{1,2}:\\d{2}\\s*(?:am|pm)\\b", "weight": 2, "label": "chat timestamp"}
+      ]
+    },
+    "CODE_TICKET": {
+      "keywords": [
+        {"term": "confirmation code", "weight": 6},
+        {"term": "verification code", "weight": 6},
+        {"term": "boarding pass", "weight": 6},
+        {"term": "promo code", "weight": 5},
+        {"term": "qr code", "weight": 5},
+        {"term": "admit one", "weight": 5},
+        {"term": "booking reference", "weight": 5},
+        {"term": "e-ticket", "weight": 5},
+        {"term": "eticket", "weight": 5},
+        {"term": "train ticket", "weight": 5},
+        {"term": "ticket", "weight": 5},
+        {"term": "code", "weight": 4},
+        {"term": "boarding", "weight": 4},
+        {"term": "reservation", "weight": 4},
+        {"term": "booking", "weight": 4},
+        {"term": "voucher", "weight": 4},
+        {"term": "flight", "weight": 3},
+        {"term": "gate", "weight": 2},
+        {"term": "seat", "weight": 2},
+        {"term": "cinema", "weight": 3},
+        {"term": "concert", "weight": 3},
+        {"term": "coupon", "weight": 3},
+        {"term": "itinerary", "weight": 4},
+        {"term": "passenger", "weight": 3}
+      ],
+      "patterns": [
+        {"regex": "code\\s*[:#]", "weight": 4, "label": "code label"},
+        {"regex": "\\b[A-Z]{2}\\s?\\d{3,4}\\b", "weight": 3, "label": "flight number"}
+      ]
+    },
+    "OTHER": {
+      "keywords": [
+        {"term": "airplane mode", "weight": 4},
+        {"term": "software update", "weight": 4},
+        {"term": "wi-fi", "weight": 4},
+        {"term": "wifi", "weight": 4},
+        {"term": "bluetooth", "weight": 4},
+        {"term": "settings", "weight": 4},
+        {"term": "dark mode", "weight": 3},
+        {"term": "home screen", "weight": 3},
+        {"term": "wallpaper", "weight": 3},
+        {"term": "sign in", "weight": 3},
+        {"term": "log in", "weight": 3},
+        {"term": "profile", "weight": 3},
+        {"term": "camera", "weight": 3},
+        {"term": "gallery", "weight": 3},
+        {"term": "photo", "weight": 3},
+        {"term": "video", "weight": 3},
+        {"term": "battery", "weight": 3},
+        {"term": "menu", "weight": 3},
+        {"term": "search", "weight": 2},
+        {"term": "download", "weight": 2},
+        {"term": "upload", "weight": 2},
+        {"term": "notification", "weight": 2},
+        {"term": "brightness", "weight": 2},
+        {"term": "account", "weight": 2}
+      ],
+      "patterns": []
+    }
+  }
+}

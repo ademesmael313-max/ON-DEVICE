@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.snapsort.app.core.data.local.migrations.MIGRATION_1_2
 import com.snapsort.app.core.data.local.migrations.MIGRATION_2_3
+import com.snapsort.app.core.data.local.migrations.MIGRATION_3_4
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -77,7 +78,38 @@ class MigrationTest {
         )
         db.close()
     }
-}
+    @Test
+    fun migrate3To4AddsClassificationFlags() {
+        var db: SupportSQLiteDatabase = helper.createDatabase("migration-test-34.db", 3)
+        db.execSQL(
+            "INSERT INTO screenshots (" +
+                "mediaStoreId, contentUri, displayName, dateTakenMillis, " +
+                "dateAddedMillis, width, height, fileSizeBytes, ocrStatus, ocrText, " +
+                "ocrLanguage, category, folderId, isFavorite, " +
+                "isArchived, scannedAtMillis, ocrAttempts) VALUES (" +
+                "7001, 'content://media/7001', 'Screenshot_7001.png', " +
+                "1700000000000, 1700000000000, 1080, 2400, 999, 'DONE', 'Coffee receipt', " +
+                "'en', 'RECEIPT', 1, 0, 0, 1700000001000, 1)"
+        )
+        db.close()
+
+        db = helper.runMigrationsAndValidate("migration-test-34.db", 4, true, MIGRATION_3_4)
+
+        db.query(
+            "SELECT ocrText, category, ocrAttempts, categoryConfidence, " +
+                "isNeedsReview, isUserCorrected FROM screenshots WHERE mediaStoreId = 7001"
+        ).use { cursor ->
+            assertEquals(true, cursor.moveToFirst())
+            assertEquals("Coffee receipt", cursor.getString(0))
+            assertEquals("RECEIPT", cursor.getString(1))
+            assertEquals(1, cursor.getInt(2))
+            assertEquals(0.0, cursor.getDouble(3), 0.001)
+            assertEquals(0, cursor.getInt(4))
+            assertEquals(0, cursor.getInt(5))
+        }
+        db.close()
+    }
+
 
     @Test
     fun migrate2To3AddsOcrColumnsAndLinesTable() {
@@ -112,4 +144,4 @@ class MigrationTest {
         )
         db.close()
     }
-
+}

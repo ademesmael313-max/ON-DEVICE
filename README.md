@@ -5,9 +5,9 @@ device, reads their text on-device, tags them, sorts them into folders, and
 makes them searchable. Screenshot images and recognized text are never
 uploaded.
 
-## Current state: Phase 5 — OCR pipeline
+## Current state: Phase 6 — classification & extraction
 
-Goal: reliable on-device text extraction that is easy on the battery.
+Goal: put each screenshot in the right folder — automatically, on-device.
 
 - **Tokens** (`core/ui/theme/`): electric-violet palette over warm
   off-white (light) / deep ink (dark), with a distinct color per
@@ -44,6 +44,15 @@ Goal: reliable on-device text extraction that is easy on the battery.
   cleanup (full access only). No foreground service; battery
   optimization may delay background work.
 
+- **Classification & extraction**: weighted rule-based classifier
+  (editable per-language/region keyword assets in
+  `assets/keywords/`, merged by locale) with confidence scores —
+  low confidence files to the virtual *Needs review* folder, never
+  a guessed category. Amounts/currencies, dates, transaction IDs,
+  phone numbers, URLs, and addresses are extracted into
+  `extracted_fields`. User corrections are flagged and always win,
+  surviving rescans and re-OCR. Folders are virtual (database
+  only); original files stay where they are.
 - **OCR pipeline**: `OcrEngine` interface with an ML Kit (bundled,
   fully on-device) implementation; safe downsampling, overlapping
   tiles for very tall screenshots with merged/deduped lines; a

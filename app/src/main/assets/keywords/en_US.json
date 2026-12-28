@@ -1,0 +1,30 @@
+{
+  "language": "en",
+  "region": "US",
+  "categories": {
+    "MONEY_TRANSFER": {
+      "keywords": [
+        {"term": "venmo", "weight": 4},
+        {"term": "zelle", "weight": 4},
+        {"term": "cash app", "weight": 4},
+        {"term": "moneygram", "weight": 4},
+        {"term": "checking account", "weight": 3},
+        {"term": "savings account", "weight": 3}
+      ],
+      "patterns": []
+    },
+    "ADDRESS": {
+      "keywords": [
+        {"term": "zip code", "weight": 4},
+        {"term": "social security", "weight": 2}
+      ],
+      "patterns": []
+    },
+    "OTHER": {
+      "keywords": [
+        {"term": "control center", "weight": 3}
+      ],
+      "patterns": []
+    }
+  }
+}

@@ -1,6 +1,7 @@
 package com.snapsort.app.core.data.ocr
 
 import com.snapsort.app.core.common.IoDispatcher
+import com.snapsort.app.core.data.classify.ClassificationProcessor
 import com.snapsort.app.core.data.local.dao.ScreenshotDao
 import com.snapsort.app.core.data.local.entity.toDomain
 import com.snapsort.app.domain.model.OcrStatus
@@ -52,6 +53,7 @@ class OcrQueue @Inject constructor(
     private val screenshotRepository: ScreenshotRepository,
     private val processor: OcrProcessor,
     private val constraints: ProcessingConstraints,
+    private val classificationProcessor: ClassificationProcessor,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
 
@@ -120,6 +122,20 @@ class OcrQueue @Inject constructor(
                     attempts = attempts,
                     scannedAtMillis = System.currentTimeMillis()
                 )
+                // File it (or park it in Needs review) right away.
+                // A classification hiccup must not fail the OCR
+                // item: the backfill worker retries unclassified
+                // rows, while re-OCR would waste battery.
+                try {
+                    classificationProcessor.classifyAndPersist(
+                        screenshot = screenshot,
+                        ocrText = result.text
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Left unclassified for the backfill worker.
+                }
                 return true
             } catch (e: CancellationException) {
                 throw e
