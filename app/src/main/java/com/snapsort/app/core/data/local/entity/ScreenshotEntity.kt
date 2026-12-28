@@ -38,7 +38,10 @@ data class ScreenshotEntity(
     val isFavorite: Boolean = false,
     val isArchived: Boolean = false,
     val scannedAtMillis: Long? = null,
-    val ocrAttempts: Int = 0
+    val ocrAttempts: Int = 0,
+    val categoryConfidence: Float = 0f,
+    val isNeedsReview: Boolean = false,
+    val isUserCorrected: Boolean = false
 )
 
 fun ScreenshotEntity.toDomain(): Screenshot = Screenshot(
@@ -59,7 +62,10 @@ fun ScreenshotEntity.toDomain(): Screenshot = Screenshot(
     isFavorite = isFavorite,
     isArchived = isArchived,
     scannedAtMillis = scannedAtMillis,
-    ocrAttempts = ocrAttempts
+    ocrAttempts = ocrAttempts,
+    categoryConfidence = categoryConfidence,
+    isNeedsReview = isNeedsReview,
+    isUserCorrected = isUserCorrected
 )
 
 fun Screenshot.toEntity(): ScreenshotEntity = ScreenshotEntity(
@@ -80,5 +86,8 @@ fun Screenshot.toEntity(): ScreenshotEntity = ScreenshotEntity(
     isFavorite = isFavorite,
     isArchived = isArchived,
     scannedAtMillis = scannedAtMillis,
-    ocrAttempts = ocrAttempts
+    ocrAttempts = ocrAttempts,
+    categoryConfidence = categoryConfidence,
+    isNeedsReview = isNeedsReview,
+    isUserCorrected = isUserCorrected
 )

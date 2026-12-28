@@ -22,12 +22,15 @@ class OcrWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val queue: OcrQueue,
+    private val classificationScheduler: ClassificationScheduler,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result = withContext(ioDispatcher) {
         try {
             queue.processBacklog()
+            // Catch anything the inline classification missed.
+            classificationScheduler.enqueueClassification()
             Result.success()
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e

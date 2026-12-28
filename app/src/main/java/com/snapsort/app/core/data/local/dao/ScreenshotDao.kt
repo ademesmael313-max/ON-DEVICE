@@ -111,6 +111,44 @@ interface ScreenshotDao {
 
     @Query("UPDATE screenshots SET category = :category, folderId = :folderId WHERE id = :id")
     suspend fun updateCategory(id: Long, category: String?, folderId: Long?)
+
+    /**
+     * Persists a classification verdict. The user-correction flag is
+     * the [userCorrected] parameter: classifier writes pass 0,
+     * manual corrections pass 1 and are then untouchable by
+     * automatic reclassification (even across rescans).
+     */
+    @Query(
+        "UPDATE screenshots SET category = :category, folderId = :folderId, " +
+            "categoryConfidence = :confidence, isNeedsReview = :needsReview, " +
+            "isUserCorrected = :userCorrected WHERE id = :id"
+    )
+    suspend fun updateClassification(
+        id: Long,
+        category: String?,
+        folderId: Long?,
+        confidence: Float,
+        needsReview: Boolean,
+        userCorrected: Boolean
+    )
+
+    /**
+     * DONE screenshots the classifier has not filed yet: never
+     * user-corrected (corrections always win), no category and not
+     * already parked in Needs review. Newest first, like OCR.
+     */
+    @Query(
+        "SELECT * FROM screenshots WHERE ocrStatus = 'DONE' " +
+            "AND isUserCorrected = 0 AND category IS NULL AND isNeedsReview = 0 " +
+            "ORDER BY dateTakenMillis DESC LIMIT :limit"
+    )
+    suspend fun getUnclassified(limit: Int): List<ScreenshotEntity>
+
+    @Query(
+        "SELECT COUNT(*) FROM screenshots WHERE ocrStatus = 'DONE' " +
+            "AND isUserCorrected = 0 AND category IS NULL AND isNeedsReview = 0"
+    )
+    suspend fun countUnclassified(): Int
 }
 
 /** Projection pairing a row id with its MediaStore id (scan cleanup). */

@@ -16,6 +16,9 @@ import com.snapsort.app.core.data.repository.FolderRepositoryImpl
 import com.snapsort.app.core.data.repository.ExtractedFieldRepositoryImpl
 import com.snapsort.app.core.data.repository.RuleRepositoryImpl
 import com.snapsort.app.core.data.repository.ScanProgressRepositoryImpl
+import com.snapsort.app.core.data.classify.KeywordListLoader
+import com.snapsort.app.core.data.classify.RegexFieldExtractor
+import com.snapsort.app.core.data.classify.RuleBasedClassifier
 import com.snapsort.app.core.data.ocr.MlKitOcrEngine
 import com.snapsort.app.core.data.repository.ScreenshotScannerRepositoryImpl
 import com.snapsort.app.core.data.scanner.MediaStoreScanner
@@ -27,6 +30,8 @@ import com.snapsort.app.domain.repository.ExtractedFieldRepository
 import com.snapsort.app.domain.repository.RuleRepository
 import com.snapsort.app.domain.repository.ScanProgressRepository
 import com.snapsort.app.domain.repository.ScreenshotScannerRepository
+import com.snapsort.app.domain.classify.FieldExtractor
+import com.snapsort.app.domain.classify.ScreenshotClassifier
 import com.snapsort.app.domain.ocr.OcrEngine
 import com.snapsort.app.domain.repository.ScreenshotRepository
 import com.snapsort.app.domain.repository.TagRepository
@@ -173,6 +178,20 @@ object AppModule {
     @Provides
     @Singleton
     fun provideOcrEngine(): OcrEngine = MlKitOcrEngine()
+
+    /**
+     * Rule-based classifier singleton: asset keyword lists load
+     * once, lazily, on first classification (background thread).
+     */
+    @Provides
+    @Singleton
+    fun provideScreenshotClassifier(
+        loader: KeywordListLoader
+    ): ScreenshotClassifier = RuleBasedClassifier { loader.load() }
+
+    @Provides
+    @Singleton
+    fun provideFieldExtractor(): FieldExtractor = RegexFieldExtractor()
 
     @Provides
     @Singleton

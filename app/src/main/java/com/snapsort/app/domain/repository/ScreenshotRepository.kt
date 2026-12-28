@@ -4,6 +4,7 @@ import com.snapsort.app.domain.model.OcrStatus
 import com.snapsort.app.domain.model.OcrLine
 import com.snapsort.app.domain.model.OcrResult
 import com.snapsort.app.domain.model.Screenshot
+import com.snapsort.app.domain.model.ScreenshotCategory
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -63,6 +64,34 @@ interface ScreenshotRepository {
         result: OcrResult,
         attempts: Int,
         scannedAtMillis: Long?
+    )
+
+    /**
+     * Persist an automatic classification verdict (status + folder
+     * + confidence) and re-index the folder name in FTS, in one
+     * transaction. Clears any user-correction flag (classifier
+     * writes must only target uncorrected rows).
+     */
+    suspend fun applyClassification(
+        id: Long,
+        category: ScreenshotCategory?,
+        folderId: Long?,
+        confidence: Float,
+        needsReview: Boolean
+    )
+
+    /**
+     * Persist a manual correction: [category] and/or [folderId]
+     * chosen by the user. Sets the user-correction flag so
+     * automatic classification (including rescans and OCR
+     * reprocessing) never overwrites it. A null [folderId] with a
+     * non-null [category] resolves to the category's built-in
+     * folder. Confidence is recorded as 1.0.
+     */
+    suspend fun applyUserCorrection(
+        id: Long,
+        category: ScreenshotCategory?,
+        folderId: Long?
     )
 
     fun observeOcrLines(screenshotId: Long): Flow<List<OcrLine>>

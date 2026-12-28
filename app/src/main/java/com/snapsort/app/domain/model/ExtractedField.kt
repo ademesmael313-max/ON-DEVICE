@@ -6,6 +6,7 @@ enum class ExtractedFieldType {
     AMOUNT,
     DATE,
     PHONE_NUMBER,
+    TRANSACTION_ID,
     EMAIL,
     URL,
     OTHER;

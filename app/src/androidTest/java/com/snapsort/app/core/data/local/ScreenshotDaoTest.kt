@@ -199,6 +199,70 @@ class ScreenshotDaoTest {
     }
 
     @Test
+    fun unclassifiedQueueSkipsCorrectedAndReviewedRows() = runTest {
+        val dao = database.screenshotDao()
+        val older = dao.insert(
+            sampleScreenshot(mediaStoreId = 6001L).copy(
+                dateTakenMillis = 1_700_000_000_000L,
+                ocrStatus = "DONE",
+                category = null
+            )
+        )
+        val newer = dao.insert(
+            sampleScreenshot(mediaStoreId = 6002L).copy(
+                dateTakenMillis = 1_700_000_500_000L,
+                ocrStatus = "DONE",
+                category = null
+            )
+        )
+        // Already parked in Needs review: not queued again.
+        dao.insert(
+            sampleScreenshot(mediaStoreId = 6003L).copy(
+                dateTakenMillis = 1_700_001_000_000L,
+                ocrStatus = "DONE",
+                category = null,
+                isNeedsReview = true
+            )
+        )
+        // User-corrected: automatic classification must never touch it.
+        dao.insert(
+            sampleScreenshot(mediaStoreId = 6004L).copy(
+                dateTakenMillis = 1_700_001_500_000L,
+                ocrStatus = "DONE",
+                category = "RECEIPT",
+                isUserCorrected = true
+            )
+        )
+        // Not OCR'd yet.
+        dao.insert(
+            sampleScreenshot(mediaStoreId = 6005L).copy(
+                dateTakenMillis = 1_700_002_000_000L,
+                ocrStatus = "PENDING",
+                category = null
+            )
+        )
+
+        val unclassified = dao.getUnclassified(limit = 50)
+        assertEquals(listOf(newer, older), unclassified.map { it.id })
+        assertEquals(2, dao.countUnclassified())
+
+        dao.updateClassification(
+            id = older,
+            category = "RECEIPT",
+            folderId = 1L,
+            confidence = 0.9f,
+            needsReview = false,
+            userCorrected = false
+        )
+        val updated = dao.getById(older)!!
+        assertEquals("RECEIPT", updated.category)
+        assertEquals(1L, updated.folderId)
+        assertEquals(0.9f, updated.categoryConfidence, 0.001f)
+        assertEquals(false, updated.isNeedsReview)
+        assertEquals(false, updated.isUserCorrected)
+    }
+
+    @Test
     fun rulesRoundTrip() = runTest {
         val ruleDao = database.ruleDao()
         val id = ruleDao.insert(

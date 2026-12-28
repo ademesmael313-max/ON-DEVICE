@@ -88,10 +88,11 @@ class FolderRepositoryImpl(
 
     private suspend fun ensureBuiltInsLocked() {
         seedMutex.withLock {
-            if (folderDao.count() == 0) {
-                val now = System.currentTimeMillis()
-                BuiltInFolders.defaults(now).forEach { folderDao.insert(it) }
-            }
+            // REPLACE on fixed ids: idempotent on fresh installs and
+            // picks up folders added in later phases on existing ones
+            // (user folders are untouched — different ids).
+            val now = System.currentTimeMillis()
+            BuiltInFolders.defaults(now).forEach { folderDao.insert(it) }
         }
     }
 }

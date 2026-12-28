@@ -29,5 +29,8 @@ data class Screenshot(
     val isFavorite: Boolean,
     val isArchived: Boolean,
     val scannedAtMillis: Long?,
-    val ocrAttempts: Int = 0
+    val ocrAttempts: Int = 0,
+    val categoryConfidence: Float = 0f,
+    val isNeedsReview: Boolean = false,
+    val isUserCorrected: Boolean = false
 )

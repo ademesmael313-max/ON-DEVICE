@@ -57,6 +57,10 @@ object CategoryColors {
     val Addresses = Color(0xFF0F766E) // deep teal
     val Transfers = Color(0xFFD97706) // amber
     val Notes = Color(0xFFDB2777) // rose
+    val Chats = Color(0xFF0284C7) // sky
+    val Codes = Color(0xFFEA580C) // orange
+    val Other = Color(0xFF64748B) // slate
+    val NeedsReview = Color(0xFFDC2626) // red
 
     /** Fallback rotation for user-created folders. */
     val CustomPalette: List<Color> = listOf(
@@ -74,6 +78,10 @@ object CategoryColors {
             "location" -> Addresses
             "payments" -> Transfers
             "note" -> Notes
+            "chat" -> Chats
+            "ticket" -> Codes
+            "other" -> Other
+            "review" -> NeedsReview
             else -> CustomPalette[
                 ((fallbackIndex % CustomPalette.size) + CustomPalette.size) %
                     CustomPalette.size

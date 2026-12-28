@@ -17,7 +17,9 @@ import com.snapsort.app.core.data.local.entity.toDomain
 import com.snapsort.app.domain.model.OcrLine
 import com.snapsort.app.domain.model.OcrResult
 import com.snapsort.app.domain.model.OcrStatus
+import com.snapsort.app.core.data.local.BuiltInFolders
 import com.snapsort.app.domain.model.Screenshot
+import com.snapsort.app.domain.model.ScreenshotCategory
 import com.snapsort.app.domain.repository.ScreenshotRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
@@ -175,6 +177,51 @@ class ScreenshotRepositoryImpl(
                         }
                     )
                 }
+            }
+        }
+    }
+
+    override suspend fun applyClassification(
+        id: Long,
+        category: ScreenshotCategory?,
+        folderId: Long?,
+        confidence: Float,
+        needsReview: Boolean
+    ) {
+        withContext(ioDispatcher) {
+            database.withTransaction {
+                screenshotDao.updateClassification(
+                    id = id,
+                    category = category?.name,
+                    folderId = folderId,
+                    confidence = confidence,
+                    needsReview = needsReview,
+                    userCorrected = false
+                )
+                screenshotDao.getById(id)?.let { entity -> ftsDao.upsert(ftsRowFor(entity)) }
+            }
+        }
+    }
+
+    override suspend fun applyUserCorrection(
+        id: Long,
+        category: ScreenshotCategory?,
+        folderId: Long?
+    ) {
+        val resolvedFolderId = folderId ?: category?.let {
+            BuiltInFolders.folderIdForCategory(it)
+        }
+        withContext(ioDispatcher) {
+            database.withTransaction {
+                screenshotDao.updateClassification(
+                    id = id,
+                    category = category?.name,
+                    folderId = resolvedFolderId,
+                    confidence = 1f,
+                    needsReview = false,
+                    userCorrected = true
+                )
+                screenshotDao.getById(id)?.let { entity -> ftsDao.upsert(ftsRowFor(entity)) }
             }
         }
     }

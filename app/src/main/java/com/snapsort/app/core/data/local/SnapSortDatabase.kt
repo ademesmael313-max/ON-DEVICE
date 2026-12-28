@@ -14,6 +14,8 @@ import com.snapsort.app.core.data.local.dao.OcrLineDao
 import com.snapsort.app.core.data.local.entity.OcrLineEntity
 import com.snapsort.app.core.data.local.migrations.MIGRATION_1_2
 import com.snapsort.app.core.data.local.migrations.MIGRATION_2_3
+import com.snapsort.app.core.data.local.migrations.MIGRATION_3_4
+import com.snapsort.app.domain.model.ScreenshotCategory
 import com.snapsort.app.core.data.local.entity.FolderEntity
 import com.snapsort.app.core.data.local.entity.ScreenshotEntity
 import com.snapsort.app.core.data.local.entity.ScreenshotFts
@@ -23,13 +25,15 @@ import com.snapsort.app.core.data.local.entity.ScreenshotTag
 import com.snapsort.app.core.data.local.entity.TagEntity
 
 /**
- * App database, version 3.
+ * App database, version 4.
  *
  * v1: screenshots/folders/tags + FTS4 search table.
  * v2 (Phase 3): `ocrStatus` + `category` on screenshots, new
  * `rules` and `extracted_fields` tables (see `MIGRATION_1_2`).
  * v3 (Phase 5): `ocrAttempts` retry counter + `ocr_lines` table
  * for bounding boxes (see `MIGRATION_2_3`).
+ * v4 (Phase 6): classification confidence / needs-review /
+ * user-corrected flags (see `MIGRATION_3_4`).
  * Schemas are exported to `app/schemas/` and covered by
  * migration tests; never use destructive fallback.
  */
@@ -44,7 +48,7 @@ import com.snapsort.app.core.data.local.entity.TagEntity
         ExtractedFieldEntity::class,
         OcrLineEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class SnapSortDatabase : RoomDatabase() {
@@ -62,7 +66,7 @@ abstract class SnapSortDatabase : RoomDatabase() {
 
         fun create(context: Context): SnapSortDatabase =
             Room.databaseBuilder(context, SnapSortDatabase::class.java, DATABASE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }
@@ -73,6 +77,21 @@ object BuiltInFolders {
     const val ADDRESSES_ID = 2L
     const val TRANSFERS_ID = 3L
     const val NOTES_ID = 4L
+    const val CHATS_ID = 5L
+    const val CODES_ID = 6L
+    const val OTHER_ID = 7L
+    const val NEEDS_REVIEW_ID = 8L
+
+    /** Virtual folder that receives low-confidence classifications. */
+    fun folderIdForCategory(category: ScreenshotCategory): Long = when (category) {
+        ScreenshotCategory.RECEIPT -> RECEIPTS_ID
+        ScreenshotCategory.MONEY_TRANSFER -> TRANSFERS_ID
+        ScreenshotCategory.ADDRESS -> ADDRESSES_ID
+        ScreenshotCategory.NOTE -> NOTES_ID
+        ScreenshotCategory.CHAT -> CHATS_ID
+        ScreenshotCategory.CODE_TICKET -> CODES_ID
+        ScreenshotCategory.OTHER -> OTHER_ID
+    }
 
     fun defaults(nowMillis: Long): List<FolderEntity> = listOf(
         FolderEntity(
@@ -100,6 +119,42 @@ object BuiltInFolders {
             colorArgb = 0xFFD97706.toInt(),
             isBuiltIn = true,
             sortOrder = 2,
+            createdAtMillis = nowMillis
+        ),
+        FolderEntity(
+            id = CHATS_ID,
+            name = "Chats",
+            iconName = "chat",
+            colorArgb = 0xFF0284C7.toInt(),
+            isBuiltIn = true,
+            sortOrder = 4,
+            createdAtMillis = nowMillis
+        ),
+        FolderEntity(
+            id = CODES_ID,
+            name = "Codes and tickets",
+            iconName = "ticket",
+            colorArgb = 0xFFEA580C.toInt(),
+            isBuiltIn = true,
+            sortOrder = 5,
+            createdAtMillis = nowMillis
+        ),
+        FolderEntity(
+            id = OTHER_ID,
+            name = "Other",
+            iconName = "other",
+            colorArgb = 0xFF64748B.toInt(),
+            isBuiltIn = true,
+            sortOrder = 6,
+            createdAtMillis = nowMillis
+        ),
+        FolderEntity(
+            id = NEEDS_REVIEW_ID,
+            name = "Needs review",
+            iconName = "review",
+            colorArgb = 0xFFDC2626.toInt(),
+            isBuiltIn = true,
+            sortOrder = 7,
             createdAtMillis = nowMillis
         ),
         FolderEntity(

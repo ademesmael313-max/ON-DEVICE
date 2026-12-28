@@ -146,3 +146,26 @@ val MIGRATION_2_3: Migration = object : Migration(2, 3) {
         )
     }
 }
+
+
+/**
+ * v3 -> v4 (Phase 6 classification):
+ * - `screenshots`: add `categoryConfidence` (classifier verdict
+ *   strength, 0 until first classified), `isNeedsReview` (filed
+ *   in the virtual Needs review folder), and `isUserCorrected`
+ *   (manual corrections always override automatic results and
+ *   survive rescans). Constant defaults keep existing rows valid.
+ */
+val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "ALTER TABLE `screenshots` ADD COLUMN `categoryConfidence` REAL NOT NULL DEFAULT 0"
+        )
+        db.execSQL(
+            "ALTER TABLE `screenshots` ADD COLUMN `isNeedsReview` INTEGER NOT NULL DEFAULT 0"
+        )
+        db.execSQL(
+            "ALTER TABLE `screenshots` ADD COLUMN `isUserCorrected` INTEGER NOT NULL DEFAULT 0"
+        )
+    }
+}
