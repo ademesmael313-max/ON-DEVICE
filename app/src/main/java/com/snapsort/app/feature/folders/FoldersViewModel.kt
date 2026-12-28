@@ -3,7 +3,7 @@ package com.snapsort.app.feature.folders
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.snapsort.app.domain.model.Folder
-import com.snapsort.app.data.repository.FolderRepositoryImpl
+import com.snapsort.app.core.data.repository.FolderRepositoryImpl
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

@@ -1,7 +1,7 @@
 package com.snapsort.app
 
 import android.app.Application
-import com.snapsort.app.data.repository.FolderRepositoryImpl
+import com.snapsort.app.core.data.repository.FolderRepositoryImpl
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

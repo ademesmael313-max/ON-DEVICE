@@ -2,19 +2,16 @@ package com.snapsort.app.di
 
 import android.content.Context
 import androidx.room.Room
-import com.snapsort.app.data.local.SnapSortDatabase
-import com.snapsort.app.data.local.dao.FolderDao
-import com.snapsort.app.data.local.dao.ScreenshotDao
-import com.snapsort.app.data.local.dao.ScreenshotFtsDao
-import com.snapsort.app.data.local.dao.TagDao
+import com.snapsort.app.core.data.local.SnapSortDatabase
+import com.snapsort.app.core.data.local.dao.FolderDao
+import com.snapsort.app.core.data.local.dao.ScreenshotDao
+import com.snapsort.app.core.data.local.dao.ScreenshotFtsDao
+import com.snapsort.app.core.data.local.dao.TagDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import javax.inject.Singleton
 
 /** Database and DAO providers. */
@@ -25,7 +22,6 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): SnapSortDatabase {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         return Room.databaseBuilder(
             context,
             SnapSortDatabase::class.java,

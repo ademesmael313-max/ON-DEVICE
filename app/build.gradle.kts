@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -24,16 +25,21 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Debuggable, unobfuscated, no shrink: fastest iteration.
+            isDebuggable = true
+            isMinifyEnabled = false
+            isShrinkResources = false
+            applicationIdSuffix = ".debug"
+        }
         release {
+            // R8 is the minifier behind isMinifyEnabled in AGP 8.x.
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-        }
-        debug {
-            applicationIdSuffix = ".debug"
         }
     }
 
@@ -66,6 +72,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.kotlinx.serialization.json)
 
     // Compose (BOM-managed)
     implementation(platform(libs.compose.bom))
@@ -92,10 +99,10 @@ dependencies {
     // Images
     implementation(libs.coil.compose)
 
-    // Phase 2/4 libraries are declared in the version catalog
-    // (WorkManager, ML Kit Text Recognition, Play Billing) and are
-    // wired in those phases. They are intentionally not added here
-    // yet to keep the Phase 1 APK minimal and reviewable.
+    // The full stack is declared in the version catalog. WorkManager,
+    // Hilt-Work, ML Kit Text Recognition, and Play Billing are wired
+    // in their phases (background scanning, OCR, Pro paywall) and are
+    // intentionally not dependencies of the Phase 1 APK yet.
 
     // Tests
     testImplementation(libs.junit)

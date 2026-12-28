@@ -16,77 +16,102 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavDestination
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.snapsort.app.R
+import com.snapsort.app.feature.detail.DetailScreen
 import com.snapsort.app.feature.folders.FoldersScreen
 import com.snapsort.app.feature.home.HomeScreen
 import com.snapsort.app.feature.onboarding.OnboardingScreen
+import com.snapsort.app.feature.paywall.PaywallScreen
+import com.snapsort.app.feature.rules.RulesScreen
 import com.snapsort.app.feature.search.SearchScreen
 import com.snapsort.app.feature.settings.SettingsScreen
 
-private data class BottomDestination(
-    val route: String,
+private class BottomDestination(
+    val destination: Any,
     val labelRes: Int,
     val contentDescriptionRes: Int,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val isCurrent: (NavDestination?) -> Boolean
 )
 
 private val BottomDestinations = listOf(
     BottomDestination(
-        route = SnapSortRoute.HOME,
+        destination = HomeDestination,
         labelRes = R.string.nav_home,
         contentDescriptionRes = R.string.nav_home_content_description,
-        icon = Icons.Filled.Home
+        icon = Icons.Filled.Home,
+        isCurrent = { it?.hasRoute<HomeDestination>() == true }
     ),
     BottomDestination(
-        route = SnapSortRoute.SEARCH,
+        destination = SearchDestination,
         labelRes = R.string.nav_search,
         contentDescriptionRes = R.string.nav_search_content_description,
-        icon = Icons.Filled.Search
+        icon = Icons.Filled.Search,
+        isCurrent = { it?.hasRoute<SearchDestination>() == true }
     ),
     BottomDestination(
-        route = SnapSortRoute.FOLDERS,
+        destination = FoldersDestination,
         labelRes = R.string.nav_folders,
         contentDescriptionRes = R.string.nav_folders_content_description,
-        icon = Icons.Filled.Folder
+        icon = Icons.Filled.Folder,
+        isCurrent = { it?.hasRoute<FoldersDestination>() == true }
     ),
     BottomDestination(
-        route = SnapSortRoute.SETTINGS,
+        destination = SettingsDestination,
         labelRes = R.string.nav_settings,
         contentDescriptionRes = R.string.nav_settings_content_description,
-        icon = Icons.Filled.Settings
+        icon = Icons.Filled.Settings,
+        isCurrent = { it?.hasRoute<SettingsDestination>() == true }
     )
 )
 
 /**
- * Root navigation. The bottom bar is hidden on onboarding so the
- * welcome flow is full-screen. Tab switches pop back to the start
- * destination to keep the back stack shallow.
+ * Destinations that render full-screen without the bottom bar:
+ * onboarding (first run) and the secondary detail/rules/paywall
+ * screens pushed on top of the tabs.
+ */
+private fun isBottomBarVisible(destination: NavDestination?): Boolean {
+    if (destination == null) return true
+    return !destination.hasRoute<OnboardingDestination>() &&
+        !destination.hasRoute<DetailDestination>() &&
+        !destination.hasRoute<RulesDestination>() &&
+        !destination.hasRoute<PaywallDestination>()
+}
+
+/**
+ * Root navigation graph. [startDestination] is a type-safe
+ * destination object ([OnboardingDestination] on first launch,
+ * [HomeDestination] afterwards). Tab switches pop back to the
+ * start destination to keep the back stack shallow; secondary
+ * destinations (detail, rules, paywall) are pushed normally.
  */
 @Composable
 fun SnapSortNavHost(
-    startDestination: String,
+    startDestination: Any,
     navController: NavHostController = rememberNavController()
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route
-    val showBottomBar = currentRoute != SnapSortRoute.ONBOARDING
+    val currentDestination = navBackStackEntry?.destination
+    val showBottomBar = isBottomBarVisible(currentDestination)
 
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
                 NavigationBar {
                     BottomDestinations.forEach { destination ->
-                        val selected = currentRoute == destination.route
                         NavigationBarItem(
-                            selected = selected,
+                            selected = destination.isCurrent(currentDestination),
                             onClick = {
-                                navController.navigate(destination.route) {
+                                navController.navigate(destination.destination) {
                                     popUpTo(navController.graph.findStartDestination().id) {
                                         saveState = true
                                     }
@@ -112,30 +137,66 @@ fun SnapSortNavHost(
             startDestination = startDestination,
             modifier = Modifier.padding(innerPadding)
         ) {
-            composable(SnapSortRoute.ONBOARDING) {
+            composable<OnboardingDestination> {
                 OnboardingScreen(
                     onFinished = {
-                        navController.navigate(SnapSortRoute.HOME) {
-                            popUpTo(SnapSortRoute.ONBOARDING) { inclusive = true }
+                        navController.navigate(HomeDestination) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                inclusive = true
+                            }
                         }
                     }
                 )
             }
-            composable(SnapSortRoute.HOME) {
+            composable<HomeDestination> {
                 HomeScreen(
                     onOpenSearch = {
-                        navController.navigate(SnapSortRoute.SEARCH)
+                        navController.navigate(SearchDestination)
+                    },
+                    onOpenDetail = { screenshotId ->
+                        navController.navigate(DetailDestination(screenshotId))
                     }
                 )
             }
-            composable(SnapSortRoute.SEARCH) {
-                SearchScreen()
+            composable<SearchDestination> {
+                SearchScreen(
+                    onOpenDetail = { screenshotId ->
+                        navController.navigate(DetailDestination(screenshotId))
+                    }
+                )
             }
-            composable(SnapSortRoute.FOLDERS) {
+            composable<FoldersDestination> {
                 FoldersScreen()
             }
-            composable(SnapSortRoute.SETTINGS) {
-                SettingsScreen()
+            composable<DetailDestination> { backStackEntry ->
+                val detail: DetailDestination = backStackEntry.toRoute()
+                DetailScreen(
+                    screenshotId = detail.screenshotId,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable<RulesDestination> {
+                RulesScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenPaywall = {
+                        navController.navigate(PaywallDestination)
+                    }
+                )
+            }
+            composable<PaywallDestination> {
+                PaywallScreen(
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable<SettingsDestination> {
+                SettingsScreen(
+                    onOpenRules = {
+                        navController.navigate(RulesDestination)
+                    },
+                    onOpenPaywall = {
+                        navController.navigate(PaywallDestination)
+                    }
+                )
             }
         }
     }

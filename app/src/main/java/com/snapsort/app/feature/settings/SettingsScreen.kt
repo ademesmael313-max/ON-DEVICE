@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -36,6 +37,8 @@ import com.snapsort.app.domain.model.ThemeMode
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
+    onOpenRules: () -> Unit,
+    onOpenPaywall: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -88,6 +91,29 @@ fun SettingsScreen(
                         selected = uiState.reducedMotionMode == mode,
                         onClick = { viewModel.setReducedMotionMode(mode) }
                     )
+                }
+            }
+
+            SettingsCard(
+                title = stringResource(R.string.settings_features_title),
+                description = stringResource(R.string.settings_paywall_description)
+            ) {
+                OutlinedButton(
+                    onClick = onOpenRules,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .sizeIn(minHeight = 48.dp)
+                ) {
+                    Text(text = stringResource(R.string.settings_rules_title))
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onOpenPaywall,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .sizeIn(minHeight = 48.dp)
+                ) {
+                    Text(text = stringResource(R.string.settings_paywall_title))
                 }
             }
 
