@@ -5,14 +5,23 @@ import com.snapsort.app.core.common.DefaultDispatcher
 import com.snapsort.app.core.common.IoDispatcher
 import com.snapsort.app.core.common.MainDispatcher
 import com.snapsort.app.core.data.local.dao.FolderDao
+import com.snapsort.app.core.data.local.SnapSortDatabase
+import com.snapsort.app.core.data.local.dao.ExtractedFieldDao
+import com.snapsort.app.core.data.local.dao.RuleDao
 import com.snapsort.app.core.data.local.dao.ScreenshotDao
 import com.snapsort.app.core.data.local.dao.ScreenshotFtsDao
 import com.snapsort.app.core.data.local.dao.TagDao
 import com.snapsort.app.core.data.preferences.UserPreferencesRepository
 import com.snapsort.app.core.data.repository.FolderRepositoryImpl
+import com.snapsort.app.core.data.repository.ExtractedFieldRepositoryImpl
+import com.snapsort.app.core.data.repository.RuleRepositoryImpl
+import com.snapsort.app.core.data.repository.ScanProgressRepositoryImpl
 import com.snapsort.app.core.data.repository.ScreenshotRepositoryImpl
 import com.snapsort.app.core.data.repository.TagRepositoryImpl
 import com.snapsort.app.domain.repository.FolderRepository
+import com.snapsort.app.domain.repository.ExtractedFieldRepository
+import com.snapsort.app.domain.repository.RuleRepository
+import com.snapsort.app.domain.repository.ScanProgressRepository
 import com.snapsort.app.domain.repository.ScreenshotRepository
 import com.snapsort.app.domain.repository.TagRepository
 import dagger.Module
@@ -53,13 +62,19 @@ object AppModule {
     @Provides
     @Singleton
     fun provideScreenshotRepository(
+        database: SnapSortDatabase,
         screenshotDao: ScreenshotDao,
         ftsDao: ScreenshotFtsDao,
+        tagDao: TagDao,
+        folderDao: FolderDao,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
         @DefaultDispatcher defaultDispatcher: CoroutineDispatcher
     ): ScreenshotRepository = ScreenshotRepositoryImpl(
+        database = database,
         screenshotDao = screenshotDao,
         ftsDao = ftsDao,
+        tagDao = tagDao,
+        folderDao = folderDao,
         ioDispatcher = ioDispatcher,
         defaultDispatcher = defaultDispatcher
     )
@@ -104,4 +119,34 @@ object AppModule {
         ioDispatcher = ioDispatcher,
         defaultDispatcher = defaultDispatcher
     )
+
+    @Provides
+    @Singleton
+    fun provideRuleRepository(
+        ruleDao: RuleDao,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        @DefaultDispatcher defaultDispatcher: CoroutineDispatcher
+    ): RuleRepository = RuleRepositoryImpl(
+        ruleDao = ruleDao,
+        ioDispatcher = ioDispatcher,
+        defaultDispatcher = defaultDispatcher
+    )
+
+    @Provides
+    @Singleton
+    fun provideExtractedFieldRepository(
+        extractedFieldDao: ExtractedFieldDao,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        @DefaultDispatcher defaultDispatcher: CoroutineDispatcher
+    ): ExtractedFieldRepository = ExtractedFieldRepositoryImpl(
+        extractedFieldDao = extractedFieldDao,
+        ioDispatcher = ioDispatcher,
+        defaultDispatcher = defaultDispatcher
+    )
+
+    @Provides
+    @Singleton
+    fun provideScanProgressRepository(
+        @ApplicationContext context: Context
+    ): ScanProgressRepository = ScanProgressRepositoryImpl(context)
 }

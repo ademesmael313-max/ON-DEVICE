@@ -3,12 +3,14 @@ package com.snapsort.app.core.data.local.entity
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.snapsort.app.domain.model.OcrStatus
 import com.snapsort.app.domain.model.Screenshot
 
 /**
  * Room entity for a screenshot row. Timestamps are epoch millis.
  * [ocrText] holds on-device recognized text; it is never logged
  * or uploaded. [contentUri] is the MediaStore URI string.
+ * [ocrStatus] persists the [OcrStatus] name (column added in v2).
  */
 @Entity(
     tableName = "screenshots",
@@ -28,9 +30,10 @@ data class ScreenshotEntity(
     val width: Int,
     val height: Int,
     val fileSizeBytes: Long,
+    val ocrStatus: String = OcrStatus.PENDING.name,
     val ocrText: String = "",
     val ocrLanguage: String? = null,
-    val classification: String? = null,
+    val category: String? = null,
     val folderId: Long? = null,
     val isFavorite: Boolean = false,
     val isArchived: Boolean = false,
@@ -47,9 +50,30 @@ fun ScreenshotEntity.toDomain(): Screenshot = Screenshot(
     width = width,
     height = height,
     fileSizeBytes = fileSizeBytes,
+    ocrStatus = OcrStatus.fromStored(ocrStatus),
     ocrText = ocrText,
     ocrLanguage = ocrLanguage,
-    classification = classification,
+    category = category,
+    folderId = folderId,
+    isFavorite = isFavorite,
+    isArchived = isArchived,
+    scannedAtMillis = scannedAtMillis
+)
+
+fun Screenshot.toEntity(): ScreenshotEntity = ScreenshotEntity(
+    id = id,
+    mediaStoreId = mediaStoreId,
+    contentUri = contentUri,
+    displayName = displayName,
+    dateTakenMillis = dateTakenMillis,
+    dateAddedMillis = dateAddedMillis,
+    width = width,
+    height = height,
+    fileSizeBytes = fileSizeBytes,
+    ocrStatus = ocrStatus.name,
+    ocrText = ocrText,
+    ocrLanguage = ocrLanguage,
+    category = category,
     folderId = folderId,
     isFavorite = isFavorite,
     isArchived = isArchived,
