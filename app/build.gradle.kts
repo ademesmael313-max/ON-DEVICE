@@ -52,6 +52,9 @@ android {
     }
     buildFeatures {
         compose = true
+        // Generates BuildConfig (incl. DEBUG) used to gate the
+        // debug-only component gallery.
+        buildConfig = true
     }
     packaging {
         resources {

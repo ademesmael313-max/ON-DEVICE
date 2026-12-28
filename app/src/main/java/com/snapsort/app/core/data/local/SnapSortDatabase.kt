@@ -57,7 +57,7 @@ object BuiltInFolders {
             id = RECEIPTS_ID,
             name = "Receipts",
             iconName = "receipt",
-            colorArgb = 0xFF0B57D0.toInt(),
+            colorArgb = 0xFF6D28D9.toInt(),
             isBuiltIn = true,
             sortOrder = 0,
             createdAtMillis = nowMillis
@@ -66,7 +66,7 @@ object BuiltInFolders {
             id = ADDRESSES_ID,
             name = "Addresses",
             iconName = "location",
-            colorArgb = 0xFF188038.toInt(),
+            colorArgb = 0xFF0F766E.toInt(),
             isBuiltIn = true,
             sortOrder = 1,
             createdAtMillis = nowMillis
@@ -75,7 +75,7 @@ object BuiltInFolders {
             id = TRANSFERS_ID,
             name = "Transfers",
             iconName = "payments",
-            colorArgb = 0xFF9334E6.toInt(),
+            colorArgb = 0xFFD97706.toInt(),
             isBuiltIn = true,
             sortOrder = 2,
             createdAtMillis = nowMillis
@@ -84,7 +84,7 @@ object BuiltInFolders {
             id = NOTES_ID,
             name = "Notes",
             iconName = "note",
-            colorArgb = 0xFFE37400.toInt(),
+            colorArgb = 0xFFDB2777.toInt(),
             isBuiltIn = true,
             sortOrder = 3,
             createdAtMillis = nowMillis

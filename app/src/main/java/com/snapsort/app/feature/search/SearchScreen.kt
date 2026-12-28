@@ -1,47 +1,51 @@
 package com.snapsort.app.feature.search
 
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.snapsort.app.R
 import com.snapsort.app.core.ui.components.EmptyState
-import com.snapsort.app.core.ui.components.ScreenshotGridItem
+import com.snapsort.app.core.ui.components.ScreenshotCard
+import com.snapsort.app.core.ui.components.SearchBar
+import com.snapsort.app.core.ui.components.screenshotSharedElementKey
+import com.snapsort.app.core.ui.theme.Spacing
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
- * Search screen. Full-text search over recognized text arrives via
- * the FTS-backed repository in Phase 2; this implementation filters
- * the observed list so the UI is already wired end-to-end.
+ * Search screen: [SearchBar] over recognized text (FTS-backed
+ * repository arrives with scanning/OCR), results as a lazy
+ * [ScreenshotCard] grid that shares thumbnails with Detail.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
     onOpenDetail: (Long) -> Unit,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
     viewModel: SearchViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -58,33 +62,12 @@ fun SearchScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            OutlinedTextField(
-                value = uiState.query,
-                onValueChange = viewModel::onQueryChange,
-                placeholder = { Text(text = stringResource(R.string.search_hint)) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Filled.Search,
-                        contentDescription = null
-                    )
-                },
-                trailingIcon = {
-                    if (uiState.query.isNotEmpty()) {
-                        IconButton(
-                            onClick = { viewModel.onQueryChange("") }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Close,
-                                contentDescription = stringResource(R.string.search_clear)
-                            )
-                        }
-                    }
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
+            SearchBar(
+                query = uiState.query,
+                onQueryChange = viewModel::onQueryChange,
+                hint = stringResource(R.string.search_hint),
+                clearContentDescription = stringResource(R.string.search_clear),
+                modifier = Modifier.padding(Spacing.Screen)
             )
 
             when {
@@ -114,22 +97,35 @@ fun SearchScreen(
                             uiState.results.size
                         ),
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        modifier = Modifier.padding(
+                            horizontal = Spacing.Screen,
+                            vertical = Spacing.Sm
+                        )
                     )
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = 120.dp),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(Spacing.Screen),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        items(
+                        itemsIndexed(
                             items = uiState.results,
-                            key = { it.id }
-                        ) { screenshot ->
-                            ScreenshotGridItem(
-                                screenshot = screenshot,
-                                onClick = { onOpenDetail(screenshot.id) }
+                            key = { _, screenshot -> screenshot.id }
+                        ) { index, screenshot ->
+                            val dateLabel =
+                                rememberScreenshotDateLabel(screenshot.dateTakenMillis)
+                            ScreenshotCard(
+                                imageModel = screenshot.contentUri,
+                                contentDescription = stringResource(
+                                    R.string.home_screenshot_description,
+                                    dateLabel
+                                ),
+                                onClick = { onOpenDetail(screenshot.id) },
+                                index = index,
+                                sharedKey = screenshotSharedElementKey(screenshot.id),
+                                sharedTransitionScope = sharedTransitionScope,
+                                animatedVisibilityScope = animatedVisibilityScope
                             )
                         }
                     }
@@ -137,4 +133,10 @@ fun SearchScreen(
             }
         }
     }
+}
+
+@Composable
+private fun rememberScreenshotDateLabel(millis: Long): String {
+    val format = remember(millis) { SimpleDateFormat("MMM d, yyyy", Locale.getDefault()) }
+    return format.format(Date(millis))
 }

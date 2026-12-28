@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.snapsort.app.BuildConfig
 import com.snapsort.app.R
 import com.snapsort.app.domain.model.ReducedMotionMode
 import com.snapsort.app.domain.model.ThemeMode
@@ -39,6 +40,7 @@ import com.snapsort.app.domain.model.ThemeMode
 fun SettingsScreen(
     onOpenRules: () -> Unit,
     onOpenPaywall: () -> Unit,
+    onOpenGallery: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -114,6 +116,22 @@ fun SettingsScreen(
                         .sizeIn(minHeight = 48.dp)
                 ) {
                     Text(text = stringResource(R.string.settings_paywall_title))
+                }
+            }
+
+            if (BuildConfig.DEBUG) {
+                SettingsCard(
+                    title = stringResource(R.string.settings_gallery_title),
+                    description = stringResource(R.string.settings_gallery_description)
+                ) {
+                    OutlinedButton(
+                        onClick = onOpenGallery,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .sizeIn(minHeight = 48.dp)
+                    ) {
+                        Text(text = stringResource(R.string.settings_gallery_title))
+                    }
                 }
             }
 

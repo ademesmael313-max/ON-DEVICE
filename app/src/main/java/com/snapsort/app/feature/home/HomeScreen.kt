@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Image
@@ -52,7 +53,15 @@ import com.snapsort.app.R
 import com.snapsort.app.core.common.MediaPermission
 import com.snapsort.app.core.ui.UiState
 import com.snapsort.app.core.ui.components.EmptyState
-import com.snapsort.app.core.ui.components.ScreenshotGridItem
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.SharedTransitionScope
+import com.snapsort.app.core.ui.components.AnimatedCounter
+import com.snapsort.app.core.ui.components.ScreenshotCard
+import com.snapsort.app.core.ui.components.screenshotSharedElementKey
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import com.snapsort.app.core.ui.theme.Spacing
 
 /**
  * Home: screenshot grid with permission banner and empty state.
@@ -64,6 +73,8 @@ import com.snapsort.app.core.ui.components.ScreenshotGridItem
 fun HomeScreen(
     onOpenSearch: () -> Unit,
     onOpenDetail: (Long) -> Unit,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -147,28 +158,46 @@ fun HomeScreen(
                     )
                 }
                 is UiState.Content -> {
-                    Text(
-                        text = stringResource(
-                            R.string.home_screenshot_count,
-                            state.data.size
+                    Row(
+                        modifier = Modifier.padding(
+                            horizontal = Spacing.Screen,
+                            vertical = Spacing.Sm
                         ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.Xs)
+                    ) {
+                        AnimatedCounter(
+                            value = state.data.size,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            text = stringResource(R.string.home_screenshots_suffix),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = 120.dp),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(Spacing.Screen),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        items(
+                        itemsIndexed(
                             items = state.data,
-                            key = { it.id }
-                        ) { screenshot ->
-                            ScreenshotGridItem(
-                                screenshot = screenshot,
-                                onClick = { onOpenDetail(screenshot.id) }
+                            key = { _, screenshot -> screenshot.id }
+                        ) { index, screenshot ->
+                            val dateLabel = rememberScreenshotDateLabel(screenshot.dateTakenMillis)
+                            ScreenshotCard(
+                                imageModel = screenshot.contentUri,
+                                contentDescription = stringResource(
+                                    R.string.home_screenshot_description,
+                                    dateLabel
+                                ),
+                                onClick = { onOpenDetail(screenshot.id) },
+                                index = index,
+                                sharedKey = screenshotSharedElementKey(screenshot.id),
+                                sharedTransitionScope = sharedTransitionScope,
+                                animatedVisibilityScope = animatedVisibilityScope
                             )
                         }
                     }
@@ -219,4 +248,10 @@ private fun PermissionBanner(
             }
         }
     }
+}
+
+@Composable
+private fun rememberScreenshotDateLabel(millis: Long): String {
+    val format = remember(millis) { SimpleDateFormat("MMM d, yyyy", Locale.getDefault()) }
+    return format.format(Date(millis))
 }
