@@ -34,6 +34,9 @@ interface TagDao {
     @Query("DELETE FROM screenshot_tags WHERE screenshotId = :screenshotId AND tagId = :tagId")
     suspend fun detach(screenshotId: Long, tagId: Long)
 
+    @Query("DELETE FROM screenshot_tags")
+    suspend fun deleteAllLinks()
+
     @Query("DELETE FROM screenshot_tags WHERE screenshotId = :screenshotId")
     suspend fun deleteTagsForScreenshot(screenshotId: Long)
 }

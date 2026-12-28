@@ -5,9 +5,9 @@ device, reads their text on-device, tags them, sorts them into folders, and
 makes them searchable. Screenshot images and recognized text are never
 uploaded.
 
-## Current state: Phase 8 — Search
+## Current state: Phase 9 — Onboarding & Settings
 
-Goal: find any screenshot in seconds.
+Goal: earn trust before asking for access — a new user reaches useful results without reading instructions.
 
 - **Tokens** (`core/ui/theme/`): electric-violet palette over warm
   off-white (light) / deep ink (dark), with a distinct color per
@@ -44,6 +44,15 @@ Goal: find any screenshot in seconds.
   cleanup (full access only). No foreground service; battery
   optimization may delay background work.
 
+- **Onboarding**: three animated Canvas pages (chaos pile,
+  on-device scanning beam, tidy folders), a plain-language
+  privacy step *before* the system permission dialog, and a
+  live first-scan screen where found thumbnails fly into folder
+  chips — skippable to Browse at any moment.
+- **Settings**: theme/motion radios, scanned-folder management,
+  scan-notification toggle (honored by the scan worker), manual
+  rescan, in-app privacy policy, and a confirmed delete-all-data
+  (index wipe; originals untouched).
 - **Search**: animated expanding bar, debounced (180ms) FTS4
   prefix search with sanitized queries, paged snippet results
   with highlighted matches, category/date/tag/has-amount filter

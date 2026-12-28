@@ -78,6 +78,7 @@ object AppModule {
         ftsDao: ScreenshotFtsDao,
         tagDao: TagDao,
         ocrLineDao: com.snapsort.app.core.data.local.dao.OcrLineDao,
+        extractedFieldDao: com.snapsort.app.core.data.local.dao.ExtractedFieldDao,
         folderDao: FolderDao,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
         @DefaultDispatcher defaultDispatcher: CoroutineDispatcher
@@ -87,6 +88,7 @@ object AppModule {
         ftsDao = ftsDao,
         tagDao = tagDao,
         ocrLineDao = ocrLineDao,
+        extractedFieldDao = extractedFieldDao,
         folderDao = folderDao,
         ioDispatcher = ioDispatcher,
         defaultDispatcher = defaultDispatcher

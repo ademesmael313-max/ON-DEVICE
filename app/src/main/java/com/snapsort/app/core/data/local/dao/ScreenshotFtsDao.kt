@@ -20,6 +20,9 @@ interface ScreenshotFtsDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(row: ScreenshotFts)
 
+    @Query("DELETE FROM screenshots_fts")
+    suspend fun clearAll()
+
     @Query("DELETE FROM screenshots_fts WHERE rowid = :screenshotId")
     suspend fun deleteByScreenshotId(screenshotId: Long)
 

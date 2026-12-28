@@ -58,15 +58,6 @@
     <string name="settings_privacy_message">All scanning, text recognition, and sorting happen on this device. Screenshot images and recognized text are never uploaded, and no analytics contain recognized text.</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_welcome_title">Welcome to SnapSort</string>
-    <string name="onboarding_welcome_message">Find any screenshot by the text inside it. SnapSort scans, reads, tags, and sorts your screenshots automatically — all on this device.</string>
-    <string name="onboarding_feature_scan_title">Reads text on device</string>
-    <string name="onboarding_feature_scan_description">Text recognition runs locally. Your screenshots and their text are never uploaded.</string>
-    <string name="onboarding_feature_search_title">Search everything</string>
-    <string name="onboarding_feature_search_description">Search receipts, addresses, transfers, and notes by any word inside them.</string>
-    <string name="onboarding_feature_folders_title">Sorted for you</string>
-    <string name="onboarding_feature_folders_description">Screenshots are tagged and sorted into folders in the background. Originals are never moved or deleted without your confirmation.</string>
-    <string name="onboarding_get_started">Get started</string>
 
     <!-- Common -->
     <string name="common_back">Back</string>
@@ -212,4 +203,37 @@
     <string name="search_no_filtered_message">No screenshots match these filters.</string>
     <string name="search_expand_description">Search screenshots</string>
     <string name="search_snippet_fallback_date">%1$s</string>
+    <string name="onboarding_chaos_title">Screenshots everywhere</string>
+    <string name="onboarding_chaos_description">Receipts, chats, codes, and notes pile up in your gallery — and stay impossible to find again.</string>
+    <string name="onboarding_read_title">Read right on your phone</string>
+    <string name="onboarding_read_description">SnapSort reads the text inside every screenshot locally. Nothing is uploaded — ever.</string>
+    <string name="onboarding_tidy_title">Sorted into tidy folders</string>
+    <string name="onboarding_tidy_description">Each screenshot is filed by what it is, ready to search by any word inside it.</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_privacy_title">Private by design</string>
+    <string name="onboarding_privacy_bullet_device">Reading and sorting happen entirely on this device</string>
+    <string name="onboarding_privacy_bullet_never">Your screenshots and their text are never uploaded</string>
+    <string name="onboarding_privacy_bullet_control">You choose which photos SnapSort can see — change it any time in Settings</string>
+    <string name="onboarding_privacy_continue">Allow photo access</string>
+    <string name="onboarding_privacy_not_now">Not now</string>
+    <string name="onboarding_scan_title">Finding your screenshots</string>
+    <string name="onboarding_scan_found_suffix">screenshots found</string>
+    <string name="onboarding_scan_sorting">Reading and sorting them into folders…</string>
+    <string name="onboarding_scan_done">All sorted. They are searchable already.</string>
+    <string name="onboarding_scan_no_access">Photo access is off, so there is nothing to scan yet. You can allow it from Home at any time.</string>
+    <string name="onboarding_browse">Browse</string>
+    <string name="settings_notifications_title">Scan notifications</string>
+    <string name="settings_notifications_description">Show progress while SnapSort scans your library in the background.</string>
+    <string name="settings_rescan_title">Rescan library</string>
+    <string name="settings_rescan_description">Find screenshots SnapSort may have missed, and pick up changes in your folders.</string>
+    <string name="settings_rescan_button">Rescan now</string>
+    <string name="settings_privacy_policy_button">Read the privacy policy</string>
+    <string name="settings_close">Close</string>
+    <string name="settings_delete_title">Delete all app data</string>
+    <string name="settings_delete_description">Remove everything SnapSort has indexed: screenshots, recognized text, and search history. Your original photos are never deleted.</string>
+    <string name="settings_delete_button">Delete app data</string>
+    <string name="settings_delete_confirm_title">Delete all app data?</string>
+    <string name="settings_delete_confirm_message">This permanently removes the SnapSort library on this device. Your original screenshot files stay untouched.</string>
+    <string name="privacy_policy_body">SnapSort is designed so your screenshots never leave your phone.\n\nWhat stays on your device: scanning, text recognition, classification, and search all run locally. Indexed screenshots, recognized text, extracted fields, tags, and folders are stored only in the app\'s private storage on this device.\n\nWhat we collect: nothing. SnapSort has no accounts, no analytics, and no advertising. There is no server to upload to.\n\nPhotos permission: SnapSort asks for photo access only to find screenshots in the folders you choose. You can revoke it at any time in system Settings; SnapSort will simply stop seeing new photos.\n\nDeleting your data: use “Delete all app data” in Settings, or uninstall SnapSort, to erase the local index. Original screenshot files in your gallery are never modified or deleted by SnapSort.\n\nChanges: if this policy changes, the updated text will ship with the app version that introduces it.</string>
 </resources>
