@@ -37,7 +37,8 @@ data class ScreenshotEntity(
     val folderId: Long? = null,
     val isFavorite: Boolean = false,
     val isArchived: Boolean = false,
-    val scannedAtMillis: Long? = null
+    val scannedAtMillis: Long? = null,
+    val ocrAttempts: Int = 0
 )
 
 fun ScreenshotEntity.toDomain(): Screenshot = Screenshot(
@@ -57,7 +58,8 @@ fun ScreenshotEntity.toDomain(): Screenshot = Screenshot(
     folderId = folderId,
     isFavorite = isFavorite,
     isArchived = isArchived,
-    scannedAtMillis = scannedAtMillis
+    scannedAtMillis = scannedAtMillis,
+    ocrAttempts = ocrAttempts
 )
 
 fun Screenshot.toEntity(): ScreenshotEntity = ScreenshotEntity(
@@ -77,5 +79,6 @@ fun Screenshot.toEntity(): ScreenshotEntity = ScreenshotEntity(
     folderId = folderId,
     isFavorite = isFavorite,
     isArchived = isArchived,
-    scannedAtMillis = scannedAtMillis
+    scannedAtMillis = scannedAtMillis,
+    ocrAttempts = ocrAttempts
 )

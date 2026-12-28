@@ -1,6 +1,8 @@
 package com.snapsort.app.domain.repository
 
 import com.snapsort.app.domain.model.OcrStatus
+import com.snapsort.app.domain.model.OcrLine
+import com.snapsort.app.domain.model.OcrResult
 import com.snapsort.app.domain.model.Screenshot
 import kotlinx.coroutines.flow.Flow
 
@@ -47,4 +49,23 @@ interface ScreenshotRepository {
         status: OcrStatus,
         scannedAtMillis: Long?
     )
+
+    /** Persist status + attempt counter (queue bookkeeping). */
+    suspend fun setOcrStatus(id: Long, status: OcrStatus, attempts: Int)
+
+    /**
+     * Persist a finished OCR [result] (text + line boxes) atomically:
+     * screenshot row, its FTS entry, and its `ocr_lines` rows are
+     * replaced in one transaction. Status becomes [OcrStatus.DONE].
+     */
+    suspend fun saveOcrResult(
+        id: Long,
+        result: OcrResult,
+        attempts: Int,
+        scannedAtMillis: Long?
+    )
+
+    fun observeOcrLines(screenshotId: Long): Flow<List<OcrLine>>
+
+    suspend fun ocrLinesFor(screenshotId: Long): List<OcrLine>
 }

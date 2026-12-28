@@ -154,6 +154,51 @@ class ScreenshotDaoTest {
     }
 
     @Test
+    fun pendingOcrQueueIsNewestFirstAndRespectsAttempts() = runTest {
+        val dao = database.screenshotDao()
+        val older = dao.insert(
+            sampleScreenshot(mediaStoreId = 5001L).copy(
+                dateTakenMillis = 1_700_000_000_000L,
+                ocrStatus = "PENDING"
+            )
+        )
+        val newer = dao.insert(
+            sampleScreenshot(mediaStoreId = 5002L).copy(
+                dateTakenMillis = 1_700_000_500_000L,
+                ocrStatus = "FAILED",
+                ocrAttempts = 1
+            )
+        )
+        dao.insert(
+            sampleScreenshot(mediaStoreId = 5003L).copy(
+                dateTakenMillis = 1_700_001_000_000L,
+                ocrStatus = "DONE"
+            )
+        )
+        dao.insert(
+            sampleScreenshot(mediaStoreId = 5004L).copy(
+                dateTakenMillis = 1_700_001_500_000L,
+                ocrStatus = "FAILED",
+                ocrAttempts = 3
+            )
+        )
+
+        val pending = dao.getPendingOcr(
+            statuses = listOf("PENDING", "FAILED"),
+            maxAttempts = 3,
+            limit = 50
+        )
+        // Newest (FAILED, attempts=1) first, then the older PENDING.
+        // DONE and exhausted (attempts=3) rows are excluded.
+        assertEquals(listOf(newer, older), pending.map { it.id })
+        assertEquals(2, dao.countPendingOcr(listOf("PENDING", "FAILED"), 3))
+
+        dao.updateOcrStatus(newer, "PROCESSING", 2)
+        dao.resetProcessingToPending()
+        assertEquals("PENDING", dao.getById(newer)!!.ocrStatus)
+    }
+
+    @Test
     fun rulesRoundTrip() = runTest {
         val ruleDao = database.ruleDao()
         val id = ruleDao.insert(

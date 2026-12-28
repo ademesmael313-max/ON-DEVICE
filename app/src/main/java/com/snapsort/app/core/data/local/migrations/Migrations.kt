@@ -110,3 +110,39 @@ val MIGRATION_1_2: Migration = object : Migration(1, 2) {
         )
     }
 }
+
+
+/**
+ * v2 -> v3 (Phase 5 OCR pipeline):
+ * - `screenshots`: add `ocrAttempts` (retry bookkeeping; existing
+ *   rows start at 0). Plain ADD COLUMN with a constant default is
+ *   safe on every SQLite version we ship on.
+ * - New table `ocr_lines` (+ screenshot index) for line bounding
+ *   boxes used to highlight search matches.
+ */
+val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "ALTER TABLE `screenshots` ADD COLUMN `ocrAttempts` INTEGER NOT NULL DEFAULT 0"
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `ocr_lines` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `screenshotId` INTEGER NOT NULL,
+                `text` TEXT NOT NULL,
+                `left` INTEGER NOT NULL,
+                `top` INTEGER NOT NULL,
+                `right` INTEGER NOT NULL,
+                `bottom` INTEGER NOT NULL,
+                `blockIndex` INTEGER NOT NULL,
+                `lineIndex` INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_ocr_lines_screenshotId` " +
+                "ON `ocr_lines` (`screenshotId`)"
+        )
+    }
+}

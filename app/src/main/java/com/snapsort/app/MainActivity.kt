@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.snapsort.app.core.data.preferences.UserPreferencesRepository
+import com.snapsort.app.core.data.work.OcrScheduler
 import com.snapsort.app.core.data.work.ScanScheduler
 import com.snapsort.app.navigation.SnapSortNavHost
 import com.snapsort.app.navigation.HomeDestination
@@ -32,6 +33,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var scanScheduler: ScanScheduler
 
+    @Inject
+    lateinit var ocrScheduler: OcrScheduler
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -39,6 +43,7 @@ class MainActivity : ComponentActivity() {
         // and resumable — already-indexed media ids are skipped.
         if (com.snapsort.app.core.common.MediaPermission.hasAnyAccess(this)) {
             scanScheduler.enqueueScan()
+            ocrScheduler.enqueueOcr()
         }
         enableEdgeToEdge()
         setContent {

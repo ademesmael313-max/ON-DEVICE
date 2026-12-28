@@ -73,6 +73,42 @@ interface ScreenshotDao {
         scannedAtMillis: Long?
     )
 
+    @Query(
+        "SELECT * FROM screenshots WHERE ocrStatus IN (:statuses) " +
+            "AND ocrAttempts < :maxAttempts ORDER BY dateTakenMillis DESC LIMIT :limit"
+    )
+    suspend fun getPendingOcr(
+        statuses: List<String>,
+        maxAttempts: Int,
+        limit: Int
+    ): List<ScreenshotEntity>
+
+    @Query(
+        "SELECT COUNT(*) FROM screenshots WHERE ocrStatus IN (:statuses) " +
+            "AND ocrAttempts < :maxAttempts"
+    )
+    suspend fun countPendingOcr(statuses: List<String>, maxAttempts: Int): Int
+
+    @Query("UPDATE screenshots SET ocrStatus = 'PENDING' WHERE ocrStatus = 'PROCESSING'")
+    suspend fun resetProcessingToPending()
+
+    @Query("UPDATE screenshots SET ocrStatus = :ocrStatus, ocrAttempts = :attempts WHERE id = :id")
+    suspend fun updateOcrStatus(id: Long, ocrStatus: String, attempts: Int)
+
+    @Query(
+        "UPDATE screenshots SET ocrText = :ocrText, ocrLanguage = :ocrLanguage, " +
+            "ocrStatus = :ocrStatus, scannedAtMillis = :scannedAtMillis, " +
+            "ocrAttempts = :attempts WHERE id = :id"
+    )
+    suspend fun updateOcrResultWithAttempts(
+        id: Long,
+        ocrText: String,
+        ocrLanguage: String?,
+        ocrStatus: String,
+        scannedAtMillis: Long?,
+        attempts: Int
+    )
+
     @Query("UPDATE screenshots SET category = :category, folderId = :folderId WHERE id = :id")
     suspend fun updateCategory(id: Long, category: String?, folderId: Long?)
 }

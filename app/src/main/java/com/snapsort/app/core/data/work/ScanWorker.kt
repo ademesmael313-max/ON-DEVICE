@@ -54,6 +54,7 @@ class ScanWorker @AssistedInject constructor(
     private val screenshotRepository: ScreenshotRepository,
     private val scanProgressRepository: ScanProgressRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val ocrScheduler: OcrScheduler,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : CoroutineWorker(context, params) {
 
@@ -154,6 +155,8 @@ class ScanWorker @AssistedInject constructor(
             )
         )
         cancelProgressNotification()
+        // Newly indexed rows wait as PENDING for the OCR queue.
+        ocrScheduler.enqueueOcr()
         Result.success()
     }
 
