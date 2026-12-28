@@ -160,7 +160,8 @@ class ScanWorker @AssistedInject constructor(
         Result.success()
     }
 
-    private fun showProgressNotification(scanned: Int, total: Int) {
+    private suspend fun showProgressNotification(scanned: Int, total: Int) {
+        if (!userPreferencesRepository.notificationsEnabled.first()) return
         val manager = ContextCompat.getSystemService(
             applicationContext,
             NotificationManager::class.java

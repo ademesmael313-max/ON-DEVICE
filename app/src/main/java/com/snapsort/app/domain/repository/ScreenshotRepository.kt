@@ -75,6 +75,13 @@ interface ScreenshotRepository {
     /** Delete the row, its FTS entry, and its tag links. */
     suspend fun delete(id: Long)
 
+    /**
+     * Wipes the whole library index (screenshots, FTS, OCR lines,
+     * extracted fields, tag links) in one transaction. Original
+     * files in MediaStore are never touched.
+     */
+    suspend fun deleteAllData()
+
     suspend fun setFavorite(id: Long, isFavorite: Boolean)
 
     suspend fun setArchived(id: Long, isArchived: Boolean)

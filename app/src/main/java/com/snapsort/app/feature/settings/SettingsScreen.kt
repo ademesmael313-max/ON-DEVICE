@@ -20,10 +20,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.Manifest
+import android.os.Build
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -58,6 +63,14 @@ fun SettingsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val detectedFolders by viewModel.detectedFolders.collectAsStateWithLifecycle()
     var showAddFolderDialog by remember { mutableStateOf(false) }
+    var showPrivacyDialog by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (!granted) viewModel.setNotificationsEnabled(false)
+    }
 
     LaunchedEffect(Unit) { viewModel.refreshDetectedFolders() }
 
@@ -215,9 +228,77 @@ fun SettingsScreen(
             }
 
             SettingsCard(
+                title = stringResource(R.string.settings_notifications_title),
+                description = stringResource(R.string.settings_notifications_description)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .sizeIn(minHeight = 48.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_notifications_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = uiState.notificationsEnabled,
+                        onCheckedChange = { enabled ->
+                            viewModel.setNotificationsEnabled(enabled)
+                            if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                notificationPermissionLauncher.launch(
+                                    Manifest.permission.POST_NOTIFICATIONS
+                                )
+                            }
+                        }
+                    )
+                }
+            }
+
+            SettingsCard(
+                title = stringResource(R.string.settings_rescan_title),
+                description = stringResource(R.string.settings_rescan_description)
+            ) {
+                OutlinedButton(
+                    onClick = { viewModel.rescanLibrary() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .sizeIn(minHeight = 48.dp)
+                ) {
+                    Text(text = stringResource(R.string.settings_rescan_button))
+                }
+            }
+
+            SettingsCard(
                 title = stringResource(R.string.settings_privacy_title),
                 description = stringResource(R.string.settings_privacy_message)
             ) {
+                OutlinedButton(
+                    onClick = { showPrivacyDialog = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .sizeIn(minHeight = 48.dp)
+                ) {
+                    Text(text = stringResource(R.string.settings_privacy_policy_button))
+                }
+            }
+
+            SettingsCard(
+                title = stringResource(R.string.settings_delete_title),
+                description = stringResource(R.string.settings_delete_description)
+            ) {
+                TextButton(
+                    onClick = { showDeleteConfirm = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .sizeIn(minHeight = 48.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text(text = stringResource(R.string.settings_delete_button))
+                }
             }
         }
 
@@ -225,6 +306,58 @@ fun SettingsScreen(
             AddFolderDialog(
                 onDismiss = { showAddFolderDialog = false },
                 onAdd = { path -> viewModel.addCustomFolder(path) }
+            )
+        }
+
+        if (showPrivacyDialog) {
+            AlertDialog(
+                onDismissRequest = { showPrivacyDialog = false },
+                title = { Text(text = stringResource(R.string.settings_privacy_title)) },
+                text = {
+                    Text(
+                        text = stringResource(R.string.privacy_policy_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.verticalScroll(rememberScrollState())
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = { showPrivacyDialog = false },
+                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    ) {
+                        Text(text = stringResource(R.string.settings_close))
+                    }
+                }
+            )
+        }
+
+        if (showDeleteConfirm) {
+            AlertDialog(
+                onDismissRequest = { showDeleteConfirm = false },
+                title = { Text(text = stringResource(R.string.settings_delete_confirm_title)) },
+                text = { Text(text = stringResource(R.string.settings_delete_confirm_message)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showDeleteConfirm = false
+                            viewModel.deleteAllAppData()
+                        },
+                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                        colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        )
+                    ) {
+                        Text(text = stringResource(R.string.settings_delete_button))
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { showDeleteConfirm = false },
+                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    ) {
+                        Text(text = stringResource(R.string.common_cancel))
+                    }
+                }
             )
         }
     }

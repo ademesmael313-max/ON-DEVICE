@@ -8,6 +8,7 @@ import androidx.room.withTransaction
 import com.snapsort.app.core.common.DefaultDispatcher
 import com.snapsort.app.core.common.IoDispatcher
 import com.snapsort.app.core.data.local.SnapSortDatabase
+import com.snapsort.app.core.data.local.dao.ExtractedFieldDao
 import com.snapsort.app.core.data.local.dao.FolderDao
 import com.snapsort.app.core.data.local.dao.OcrLineDao
 import com.snapsort.app.core.data.local.dao.ScreenshotDao
@@ -49,6 +50,7 @@ class ScreenshotRepositoryImpl(
     private val tagDao: TagDao,
     private val folderDao: FolderDao,
     private val ocrLineDao: OcrLineDao,
+    private val extractedFieldDao: ExtractedFieldDao,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher
 ) : ScreenshotRepository {
@@ -187,6 +189,18 @@ class ScreenshotRepositoryImpl(
                 ftsDao.deleteByScreenshotId(id)
                 tagDao.deleteTagsForScreenshot(id)
                 ocrLineDao.deleteForScreenshot(id)
+            }
+        }
+    }
+
+    override suspend fun deleteAllData() {
+        withContext(ioDispatcher) {
+            database.withTransaction {
+                screenshotDao.deleteAllRows()
+                ftsDao.clearAll()
+                ocrLineDao.deleteAll()
+                extractedFieldDao.deleteAll()
+                tagDao.deleteAllLinks()
             }
         }
     }

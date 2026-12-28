@@ -23,6 +23,9 @@ interface OcrLineDao {
     @Query("SELECT * FROM ocr_lines WHERE screenshotId = :screenshotId ORDER BY blockIndex ASC, lineIndex ASC, top ASC, left ASC")
     suspend fun getForScreenshot(screenshotId: Long): List<OcrLineEntity>
 
+    @Query("DELETE FROM ocr_lines")
+    suspend fun deleteAll()
+
     @Query("DELETE FROM ocr_lines WHERE screenshotId = :screenshotId")
     suspend fun deleteForScreenshot(screenshotId: Long)
 }

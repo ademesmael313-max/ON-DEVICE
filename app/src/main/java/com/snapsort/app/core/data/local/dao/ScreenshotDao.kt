@@ -113,6 +113,9 @@ interface ScreenshotDao {
     @Query("SELECT * FROM screenshots WHERE mediaStoreId = :mediaStoreId LIMIT 1")
     suspend fun getByMediaStoreId(mediaStoreId: Long): ScreenshotEntity?
 
+    @Query("DELETE FROM screenshots")
+    suspend fun deleteAllRows()
+
     @Query("DELETE FROM screenshots WHERE id = :id")
     suspend fun deleteById(id: Long)
 

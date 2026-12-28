@@ -34,6 +34,7 @@ class UserPreferencesRepository(
         val MEDIA_PERMISSION_REQUESTED = booleanPreferencesKey("media_permission_requested")
         val CUSTOM_SCREENSHOT_FOLDERS = stringSetPreferencesKey("custom_screenshot_folders")
         val RECENT_SEARCHES = stringPreferencesKey("recent_searches")
+        val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
     }
 
     val themeMode: Flow<ThemeMode> = context.dataStore.data
@@ -44,6 +45,10 @@ class UserPreferencesRepository(
 
     val onboardingCompleted: Flow<Boolean> = context.dataStore.data
         .map { prefs -> prefs[Keys.ONBOARDING_COMPLETED] ?: false }
+
+    /** Whether scan-progress notifications are posted (default on). */
+    val notificationsEnabled: Flow<Boolean> = context.dataStore.data
+        .map { prefs -> prefs[Keys.NOTIFICATIONS_ENABLED] ?: true }
 
     /** True once the photo-access dialog has been shown at least once. */
     val mediaPermissionRequested: Flow<Boolean> = context.dataStore.data
@@ -78,6 +83,10 @@ class UserPreferencesRepository(
 
     suspend fun setOnboardingCompleted(completed: Boolean) {
         context.dataStore.edit { prefs -> prefs[Keys.ONBOARDING_COMPLETED] = completed }
+    }
+
+    suspend fun setNotificationsEnabled(enabled: Boolean) {
+        context.dataStore.edit { prefs -> prefs[Keys.NOTIFICATIONS_ENABLED] = enabled }
     }
 
     suspend fun setMediaPermissionRequested(requested: Boolean) {

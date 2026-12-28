@@ -26,6 +26,9 @@ interface ExtractedFieldDao {
     @Query("DELETE FROM extracted_fields WHERE id = :id")
     suspend fun deleteById(id: Long)
 
+    @Query("DELETE FROM extracted_fields")
+    suspend fun deleteAll()
+
     @Query("DELETE FROM extracted_fields WHERE screenshotId = :screenshotId")
     suspend fun deleteForScreenshot(screenshotId: Long)
 }
