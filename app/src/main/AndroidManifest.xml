@@ -7,6 +7,8 @@
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
+    <!-- Partial ("selected photos") access, API 34+; ignored below. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
 
     <application
         android:name=".SnapSortApp"
@@ -20,6 +22,12 @@
         android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.SnapSort"
         tools:targetApi="35">
+
+        <!-- Custom WorkManager configuration via Configuration.Provider -->
+        <provider
+            android:name="androidx.work.impl.WorkManagerInitializer"
+            android:authorities="${applicationId}.workmanager-init"
+            tools:node="remove" />
 
         <activity
             android:name=".MainActivity"

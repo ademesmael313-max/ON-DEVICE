@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.snapsort.app.core.data.preferences.UserPreferencesRepository
+import com.snapsort.app.core.data.work.ScanScheduler
 import com.snapsort.app.navigation.SnapSortNavHost
 import com.snapsort.app.navigation.HomeDestination
 import com.snapsort.app.navigation.OnboardingDestination
@@ -28,9 +29,17 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var userPreferencesRepository: UserPreferencesRepository
 
+    @Inject
+    lateinit var scanScheduler: ScanScheduler
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        // App-open catch-up check: coalesced with any pending scan,
+        // and resumable — already-indexed media ids are skipped.
+        if (com.snapsort.app.core.common.MediaPermission.hasAnyAccess(this)) {
+            scanScheduler.enqueueScan()
+        }
         enableEdgeToEdge()
         setContent {
             val themeMode by userPreferencesRepository.themeMode

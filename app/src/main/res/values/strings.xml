@@ -94,6 +94,29 @@
     <string name="settings_paywall_description">Custom rules and PDF export</string>
     <string name="settings_gallery_title">Component gallery</string>
     <string name="settings_gallery_description">Debug builds only</string>
+    <string name="settings_folders_title">Screenshot folders</string>
+    <string name="settings_folders_description">SnapSort scans detected screenshot folders automatically. Add any other folder that holds screenshots.</string>
+    <string name="settings_folders_detected">Detected folders</string>
+    <string name="settings_folders_custom">Your folders</string>
+    <string name="settings_folders_none">No screenshot folders detected yet.</string>
+    <string name="settings_folders_add_button">Add folder</string>
+    <string name="settings_folders_add_title">Add screenshot folder</string>
+    <string name="settings_folders_add_hint">Folder path, e.g. Pictures/Screenshots</string>
+    <string name="settings_folders_remove">Remove folder %1$s</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_add">Add</string>
+    <string name="home_permission_partial_title">Limited photo access</string>
+    <string name="home_permission_partial_message">SnapSort can only see the photos you selected. Screenshots outside your selection won’t be found.</string>
+    <string name="home_permission_change">Change access</string>
+    <string name="home_scan_title">Library scan</string>
+    <string name="home_scan_idle_message">New screenshots are indexed automatically as they appear.</string>
+    <string name="home_scan_button">Scan now</string>
+    <string name="home_scan_progress_counts">%1$d of %2$d scanned</string>
+    <string name="home_scan_completed">Scan complete</string>
+    <string name="home_scan_failed">The last scan couldn’t finish. You can try again.</string>
+    <string name="scan_notification_channel">Library scan</string>
+    <string name="scan_notification_title">SnapSort library scan</string>
+    <string name="scan_notification_progress">%1$d of %2$d screenshots (%3$d%%)</string>
 
     <!-- Component gallery (debug only) -->
     <string name="gallery_title">Components</string>

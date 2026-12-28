@@ -12,7 +12,14 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -21,7 +28,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -32,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.snapsort.app.BuildConfig
 import com.snapsort.app.R
 import com.snapsort.app.domain.model.ReducedMotionMode
+import com.snapsort.app.core.ui.theme.Spacing
 import com.snapsort.app.domain.model.ThemeMode
 
 /** Settings screen: appearance and motion preferences. */
@@ -44,6 +56,10 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val detectedFolders by viewModel.detectedFolders.collectAsStateWithLifecycle()
+    var showAddFolderDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) { viewModel.refreshDetectedFolders() }
 
     Scaffold(
         topBar = {
@@ -119,6 +135,69 @@ fun SettingsScreen(
                 }
             }
 
+            SettingsCard(
+                title = stringResource(R.string.settings_folders_title),
+                description = stringResource(R.string.settings_folders_description)
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_folders_detected),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                if (detectedFolders.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.settings_folders_none),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                } else {
+                    detectedFolders.forEach { folder ->
+                        Text(
+                            text = folder,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(vertical = Spacing.Xs)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(Spacing.Sm))
+                Text(
+                    text = stringResource(R.string.settings_folders_custom),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                uiState.customFolders.sorted().forEach { folder ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .sizeIn(minHeight = 48.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = folder,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(
+                            onClick = { viewModel.removeCustomFolder(folder) },
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = stringResource(
+                                    R.string.settings_folders_remove,
+                                    folder
+                                )
+                            )
+                        }
+                    }
+                }
+                OutlinedButton(
+                    onClick = { showAddFolderDialog = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .sizeIn(minHeight = 48.dp)
+                ) {
+                    Text(text = stringResource(R.string.settings_folders_add_button))
+                }
+            }
+
             if (BuildConfig.DEBUG) {
                 SettingsCard(
                     title = stringResource(R.string.settings_gallery_title),
@@ -140,6 +219,13 @@ fun SettingsScreen(
                 description = stringResource(R.string.settings_privacy_message)
             ) {
             }
+        }
+
+        if (showAddFolderDialog) {
+            AddFolderDialog(
+                onDismiss = { showAddFolderDialog = false },
+                onAdd = { path -> viewModel.addCustomFolder(path) }
+            )
         }
     }
 }
@@ -195,4 +281,46 @@ private fun RadioRow(
             modifier = Modifier.padding(start = 8.dp)
         )
     }
+}
+
+
+@Composable
+private fun AddFolderDialog(
+    onDismiss: () -> Unit,
+    onAdd: (String) -> Unit
+) {
+    var folderPath by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.settings_folders_add_title)) },
+        text = {
+            OutlinedTextField(
+                value = folderPath,
+                onValueChange = { folderPath = it },
+                label = { Text(text = stringResource(R.string.settings_folders_add_hint)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onAdd(folderPath)
+                    onDismiss()
+                },
+                enabled = folderPath.isNotBlank(),
+                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            ) {
+                Text(text = stringResource(R.string.common_add))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            ) {
+                Text(text = stringResource(R.string.common_cancel))
+            }
+        }
+    )
 }

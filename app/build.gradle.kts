@@ -104,6 +104,8 @@ dependencies {
 
     // DI
     implementation(libs.hilt.android)
+    implementation(libs.androidx.workmanager)
+    implementation(libs.androidx.hilt.work)
     ksp(libs.hilt.compiler)
 
     // Data: Room + DataStore + Coroutines
@@ -117,10 +119,8 @@ dependencies {
     // Images
     implementation(libs.coil.compose)
 
-    // The full stack is declared in the version catalog. WorkManager,
-    // Hilt-Work, ML Kit Text Recognition, and Play Billing are wired
-    // in their phases (background scanning, OCR, Pro paywall) and are
-    // intentionally not dependencies of the Phase 1 APK yet.
+    // ML Kit Text Recognition and Play Billing remain catalog-only
+    // until their phases (OCR, Pro paywall).
 
     // Tests
     testImplementation(libs.junit)
