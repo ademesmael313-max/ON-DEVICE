@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -37,6 +38,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,17 +52,24 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.snapsort.app.R
+import androidx.core.app.ActivityCompat
+import com.snapsort.app.core.common.MediaAccessState
 import com.snapsort.app.core.common.MediaPermission
+import com.snapsort.app.domain.model.ScanProgress
+import com.snapsort.app.domain.model.ScanState
 import com.snapsort.app.core.ui.UiState
 import com.snapsort.app.core.ui.components.EmptyState
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import com.snapsort.app.core.ui.components.AnimatedCounter
+import com.snapsort.app.core.ui.components.PrimaryButton
+import com.snapsort.app.core.ui.components.ScanProgressRing
 import com.snapsort.app.core.ui.components.ScreenshotCard
 import com.snapsort.app.core.ui.components.screenshotSharedElementKey
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.snapsort.app.core.ui.theme.SnapSortElevation
 import com.snapsort.app.core.ui.theme.Spacing
 
 /**
@@ -78,18 +87,35 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val scanProgress by viewModel.scanProgress.collectAsStateWithLifecycle()
+    val requestedBefore by viewModel.mediaPermissionRequested.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var permissionGranted by remember {
-        mutableStateOf(MediaPermission.isGranted(context))
-    }
-    var permissionDeniedOnce by remember { mutableStateOf(false) }
+    var requestedThisSession by remember { mutableStateOf(false) }
+    var accessTick by remember { mutableIntStateOf(0) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        permissionGranted = granted
-        if (!granted) permissionDeniedOnce = true
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        requestedThisSession = true
+        viewModel.markMediaPermissionRequested()
+        accessTick++
     }
+
+    val activity = remember(context) { MediaPermission.findActivity(context) }
+    val accessState = remember(context, activity, accessTick, requestedBefore, requestedThisSession) {
+        MediaPermission.accessState(
+            context = context,
+            shouldShowRationale = activity?.let {
+                ActivityCompat.shouldShowRequestPermissionRationale(
+                    it,
+                    MediaPermission.requiredPermission()
+                )
+            } ?: false,
+            hasRequestedBefore = requestedBefore || requestedThisSession
+        )
+    }
+    val hasAccess = accessState == MediaAccessState.FULL ||
+        accessState == MediaAccessState.PARTIAL
 
     Scaffold(
         topBar = {
@@ -114,10 +140,14 @@ fun HomeScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            if (!permissionGranted) {
+            if (accessState != MediaAccessState.FULL) {
                 PermissionBanner(
-                    deniedOnce = permissionDeniedOnce,
-                    onGrant = { permissionLauncher.launch(MediaPermission.requiredPermission()) },
+                    accessState = accessState,
+                    hasRequestedBefore = requestedBefore || requestedThisSession,
+                    onGrant = {
+                        requestedThisSession = true
+                        permissionLauncher.launch(MediaPermission.permissionsToRequest())
+                    },
                     onOpenSettings = {
                         val intent = Intent(
                             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -125,6 +155,13 @@ fun HomeScreen(
                         )
                         context.startActivity(intent)
                     }
+                )
+            }
+
+            if (hasAccess) {
+                ScanCard(
+                    progress = scanProgress,
+                    onScanNow = viewModel::scanNow
                 )
             }
 
@@ -209,36 +246,60 @@ fun HomeScreen(
 
 @Composable
 private fun PermissionBanner(
-    deniedOnce: Boolean,
+    accessState: MediaAccessState,
+    hasRequestedBefore: Boolean,
     onGrant: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
+    val isPartial = accessState == MediaAccessState.PARTIAL
+    val isPermanent = accessState == MediaAccessState.PERMANENTLY_DENIED
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+            .padding(Spacing.Screen),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
+        )
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(Spacing.Lg)) {
             Text(
-                text = stringResource(R.string.home_permission_title),
+                text = stringResource(
+                    if (isPartial) {
+                        R.string.home_permission_partial_title
+                    } else {
+                        R.string.home_permission_title
+                    }
+                ),
                 style = MaterialTheme.typography.titleMedium
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(Spacing.Xs))
             Text(
-                text = if (deniedOnce) {
-                    stringResource(R.string.home_permission_denied_message)
-                } else {
-                    stringResource(R.string.home_permission_message)
-                },
+                text = stringResource(
+                    when {
+                        isPartial -> R.string.home_permission_partial_message
+                        isPermanent || hasRequestedBefore ->
+                            R.string.home_permission_denied_message
+                        else -> R.string.home_permission_message
+                    }
+                ),
                 style = MaterialTheme.typography.bodyMedium
             )
-            Spacer(modifier = Modifier.height(12.dp))
-            Button(
-                onClick = onGrant,
-                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            ) {
-                Text(text = stringResource(R.string.home_permission_grant))
+            Spacer(modifier = Modifier.height(Spacing.Md))
+            if (!isPermanent) {
+                Button(
+                    onClick = onGrant,
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (isPartial) {
+                                R.string.home_permission_change
+                            } else {
+                                R.string.home_permission_grant
+                            }
+                        )
+                    )
+                }
             }
             TextButton(
                 onClick = onOpenSettings,
@@ -246,6 +307,68 @@ private fun PermissionBanner(
             ) {
                 Text(text = stringResource(R.string.home_permission_open_settings))
             }
+        }
+    }
+}
+
+@Composable
+private fun ScanCard(
+    progress: ScanProgress,
+    onScanNow: () -> Unit
+) {
+    val isScanning = progress.state == ScanState.SCANNING ||
+        progress.state == ScanState.PROCESSING
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.Screen, vertical = Spacing.Sm),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = SnapSortElevation.Low
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(Spacing.Lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.Md)
+        ) {
+            Text(
+                text = stringResource(R.string.home_scan_title),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ScanProgressRing(
+                    progress = progress.fraction,
+                    contentDescription = stringResource(
+                        R.string.gallery_scan_description,
+                        (progress.fraction * 100).toInt()
+                    ),
+                    size = 88.dp
+                )
+                Spacer(modifier = Modifier.width(Spacing.Lg))
+                Text(
+                    text = stringResource(
+                        when (progress.state) {
+                            ScanState.SCANNING,
+                            ScanState.PROCESSING -> R.string.home_scan_progress_counts
+                            ScanState.COMPLETED -> R.string.home_scan_completed
+                            ScanState.FAILED -> R.string.home_scan_failed
+                            ScanState.IDLE -> R.string.home_scan_idle_message
+                        },
+                        progress.scannedCount,
+                        progress.totalCount
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            PrimaryButton(
+                text = stringResource(R.string.home_scan_button),
+                onClick = onScanNow,
+                enabled = !isScanning
+            )
         }
     }
 }

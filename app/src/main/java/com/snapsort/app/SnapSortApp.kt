@@ -1,7 +1,15 @@
 package com.snapsort.app
 
 import android.app.Application
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
+import androidx.hilt.work.HiltWorkerFactory
+import androidx.work.Configuration
+import com.snapsort.app.core.common.MediaPermission
 import com.snapsort.app.core.data.repository.FolderRepositoryImpl
+import com.snapsort.app.core.data.work.ScanScheduler
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -10,25 +18,68 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Application entry point. Hilt owns the dependency graph; no OCR,
- * disk, or network work happens here. Built-in folders are seeded
- * on a background dispatcher at startup so the Folders screen is
- * never empty on first launch.
+ * Application entry point. Hilt owns the dependency graph; OCR and
+ * indexing never run here.
  *
- * WorkManager is intentionally not wired in Phase 1 (no background
- * scanning worker yet); it is declared in the version catalog and
- * will be integrated in Phase 2.
+ * Gallery scanning triggers registered at process start:
+ * - a periodic WorkManager catch-up scan (battery optimization may
+ *   delay it — Android platform limit, no foreground service);
+ * - a MediaStore [ContentObserver] (debounced) so a screenshot taken
+ *   while the process is alive enqueues a scan without any manual
+ *   rescan. Observers cannot outlive the process, which is exactly
+ *   why the periodic job and the app-open check also exist.
+ * Built-in folders are seeded on a background dispatcher.
  */
 @HiltAndroidApp
-class SnapSortApp : Application() {
+class SnapSortApp : Application(), Configuration.Provider {
 
     @Inject
     lateinit var folderRepository: FolderRepositoryImpl
 
+    @Inject
+    lateinit var workerFactory: HiltWorkerFactory
+
+    @Inject
+    lateinit var scanScheduler: ScanScheduler
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val observerHandler = Handler(Looper.getMainLooper())
+
+    private val pendingScanRun = Runnable { scanScheduler.enqueueScan() }
+
+    private val mediaObserver = object : ContentObserver(observerHandler) {
+        override fun onChange(selfChange: Boolean) {
+            // Debounce bursty MediaStore change notifications.
+            observerHandler.removeCallbacks(pendingScanRun)
+            observerHandler.postDelayed(pendingScanRun, OBSERVER_DEBOUNCE_MS)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
         appScope.launch { folderRepository.ensureBuiltIns() }
+        scanScheduler.enqueuePeriodicScan()
+        if (MediaPermission.hasAnyAccess(this)) {
+            registerMediaObserver()
+        }
+    }
+
+    private fun registerMediaObserver() {
+        runCatching {
+            contentResolver.registerContentObserver(
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                true,
+                mediaObserver
+            )
+        }
+    }
+
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder()
+            .setWorkerFactory(workerFactory)
+            .build()
+
+    companion object {
+        private const val OBSERVER_DEBOUNCE_MS = 2_000L
     }
 }

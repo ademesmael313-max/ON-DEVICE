@@ -16,12 +16,16 @@ import com.snapsort.app.core.data.repository.FolderRepositoryImpl
 import com.snapsort.app.core.data.repository.ExtractedFieldRepositoryImpl
 import com.snapsort.app.core.data.repository.RuleRepositoryImpl
 import com.snapsort.app.core.data.repository.ScanProgressRepositoryImpl
+import com.snapsort.app.core.data.repository.ScreenshotScannerRepositoryImpl
+import com.snapsort.app.core.data.scanner.MediaStoreScanner
+import com.snapsort.app.core.data.work.ScanScheduler
 import com.snapsort.app.core.data.repository.ScreenshotRepositoryImpl
 import com.snapsort.app.core.data.repository.TagRepositoryImpl
 import com.snapsort.app.domain.repository.FolderRepository
 import com.snapsort.app.domain.repository.ExtractedFieldRepository
 import com.snapsort.app.domain.repository.RuleRepository
 import com.snapsort.app.domain.repository.ScanProgressRepository
+import com.snapsort.app.domain.repository.ScreenshotScannerRepository
 import com.snapsort.app.domain.repository.ScreenshotRepository
 import com.snapsort.app.domain.repository.TagRepository
 import dagger.Module
@@ -142,6 +146,20 @@ object AppModule {
         extractedFieldDao = extractedFieldDao,
         ioDispatcher = ioDispatcher,
         defaultDispatcher = defaultDispatcher
+    )
+
+    @Provides
+    @Singleton
+    fun provideScreenshotScannerRepository(
+        scanner: MediaStoreScanner,
+        userPreferencesRepository: UserPreferencesRepository,
+        scheduler: ScanScheduler,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher
+    ): ScreenshotScannerRepository = ScreenshotScannerRepositoryImpl(
+        scanner = scanner,
+        userPreferencesRepository = userPreferencesRepository,
+        scheduler = scheduler,
+        ioDispatcher = ioDispatcher
     )
 
     @Provides

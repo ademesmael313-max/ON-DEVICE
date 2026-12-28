@@ -5,9 +5,9 @@ device, reads their text on-device, tags them, sorts them into folders, and
 makes them searchable. Screenshot images and recognized text are never
 uploaded.
 
-## Current state: Phase 3 — data layer
+## Current state: Phase 4 — gallery scanning
 
-Goal: fast, safe local storage (Room + FTS4 + DataStore), with migrations and DAO tests.
+Goal: find every screenshot and notice new ones — without ever touching the originals.
 
 - **Tokens** (`core/ui/theme/`): electric-violet palette over warm
   off-white (light) / deep ink (dark), with a distinct color per
@@ -35,6 +35,14 @@ Goal: fast, safe local storage (Room + FTS4 + DataStore), with migrations and DA
   DAOs; repository interfaces in `domain/`, implementations in
   `core/data/`; DataStore for settings and scan progress; exported
   schemas in `app/schemas/` with a tested v1→v2 migration.
+- **Gallery scanning**: version-aware photo permission (full /
+  partial "selected photos" / denied / permanently denied),
+  manufacturer screenshot-folder detection plus user-added folders
+  (Settings), resumable batched WorkManager scans with progress
+  notifications, a debounced MediaStore content observer, a
+  periodic catch-up job, an app-open check, and deleted-file index
+  cleanup (full access only). No foreground service; battery
+  optimization may delay background work.
 
 Packages: `core/` (`common`, `data`, `ui`), `domain/`, `feature/`
 (`onboarding`, `home`, `folders`, `search`, `detail`, `rules`,
@@ -42,8 +50,8 @@ Packages: `core/` (`common`, `data`, `ui`), `domain/`, `feature/`
 edge-to-edge, system splash, type-safe navigation, sealed `UiState`
 pattern, debug + R8 release build types.
 
-WorkManager, Hilt-Work, ML Kit, and Play Billing are declared in the
-version catalog and wired in later phases.
+ML Kit and Play Billing are declared in the version catalog and
+wired in later phases (OCR, Pro paywall).
 
 ## Build
 

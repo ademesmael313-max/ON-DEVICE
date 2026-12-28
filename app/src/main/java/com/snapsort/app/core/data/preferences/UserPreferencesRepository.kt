@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.snapsort.app.domain.model.ReducedMotionMode
 import com.snapsort.app.domain.model.ThemeMode
@@ -28,6 +29,8 @@ class UserPreferencesRepository(
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val REDUCED_MOTION = stringPreferencesKey("reduced_motion")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val MEDIA_PERMISSION_REQUESTED = booleanPreferencesKey("media_permission_requested")
+        val CUSTOM_SCREENSHOT_FOLDERS = stringSetPreferencesKey("custom_screenshot_folders")
     }
 
     val themeMode: Flow<ThemeMode> = context.dataStore.data
@@ -38,6 +41,14 @@ class UserPreferencesRepository(
 
     val onboardingCompleted: Flow<Boolean> = context.dataStore.data
         .map { prefs -> prefs[Keys.ONBOARDING_COMPLETED] ?: false }
+
+    /** True once the photo-access dialog has been shown at least once. */
+    val mediaPermissionRequested: Flow<Boolean> = context.dataStore.data
+        .map { prefs -> prefs[Keys.MEDIA_PERMISSION_REQUESTED] ?: false }
+
+    /** User-added screenshot folders (normalized, trailing slash). */
+    val customScreenshotFolders: Flow<Set<String>> = context.dataStore.data
+        .map { prefs -> prefs[Keys.CUSTOM_SCREENSHOT_FOLDERS] ?: emptySet() }
 
     suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { prefs -> prefs[Keys.THEME_MODE] = mode.name }
@@ -50,4 +61,44 @@ class UserPreferencesRepository(
     suspend fun setOnboardingCompleted(completed: Boolean) {
         context.dataStore.edit { prefs -> prefs[Keys.ONBOARDING_COMPLETED] = completed }
     }
+
+    suspend fun setMediaPermissionRequested(requested: Boolean) {
+        context.dataStore.edit { prefs -> prefs[Keys.MEDIA_PERMISSION_REQUESTED] = requested }
+    }
+
+    suspend fun addCustomScreenshotFolder(folder: String) {
+        val normalized = normalizeScreenshotFolder(folder) ?: return
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.CUSTOM_SCREENSHOT_FOLDERS] ?: emptySet()
+            prefs[Keys.CUSTOM_SCREENSHOT_FOLDERS] = current + normalized
+        }
+    }
+
+    suspend fun removeCustomScreenshotFolder(folder: String) {
+        val normalized = normalizeScreenshotFolder(folder) ?: return
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.CUSTOM_SCREENSHOT_FOLDERS] ?: emptySet()
+            prefs[Keys.CUSTOM_SCREENSHOT_FOLDERS] = current - normalized
+        }
+    }
+}
+
+/**
+ * Normalizes a folder path for storage and MediaStore matching:
+ * relative to shared storage, forward slashes, trailing slash.
+ * Returns null for blank input. Accepts both relative paths
+ * ("Pictures/Screenshots") and absolute internal-storage paths
+ * ("/storage/emulated/0/Pictures/Screenshots/").
+ */
+fun normalizeScreenshotFolder(raw: String): String? {
+    var value = raw.trim().replace('\\', '/')
+    if (value.isEmpty()) return null
+    val internalRoot = "/storage/emulated/0/"
+    if (value.startsWith(internalRoot)) {
+        value = value.removePrefix(internalRoot)
+    }
+    value = value.trimStart('/')
+    if (value.isEmpty()) return null
+    if (!value.endsWith("/")) value += "/"
+    return value
 }
