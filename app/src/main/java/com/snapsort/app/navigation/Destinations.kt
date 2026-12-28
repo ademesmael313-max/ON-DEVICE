@@ -23,7 +23,16 @@ data object SearchDestination
 data object FoldersDestination
 
 @Serializable
-data class DetailDestination(val screenshotId: Long)
+data class DetailDestination(
+    val screenshotId: Long,
+    /** Ordered neighbours for swipe-between-items (from the source grid). */
+    val siblingIds: List<Long> = emptyList(),
+    /** Search query to highlight in the OCR text, when opened from Search. */
+    val highlightQuery: String? = null
+)
+
+@Serializable
+data class FolderDestination(val folderId: Long)
 
 @Serializable
 data object RulesDestination

@@ -74,7 +74,6 @@
 
     <!-- Screenshot detail -->
     <string name="detail_title">Screenshot details</string>
-    <string name="detail_empty_message">Details for screenshot %1$d will appear here.</string>
 
     <!-- Auto-sort rules (Pro) -->
     <string name="rules_title">Auto-sort rules</string>
@@ -137,4 +136,61 @@
     <string name="gallery_section_empty">Empty state</string>
     <string name="gallery_section_counter">Animated counter</string>
     <string name="gallery_section_bottom_bar">Bottom bar</string>
+    <string name="home_greeting_morning">Good morning</string>
+    <string name="home_greeting_afternoon">Good afternoon</string>
+    <string name="home_greeting_evening">Good evening</string>
+    <string name="home_recent_title">Recent</string>
+    <string name="home_categories_title">Your folders</string>
+    <string name="common_retry">Try again</string>
+    <string name="folders_error_title">Couldn\'t load folders</string>
+    <string name="folder_open_description">Open %1$s</string>
+    <string name="folder_error_title">Couldn\'t load this folder</string>
+    <string name="folder_detail_empty_title">Nothing here yet</string>
+    <string name="folder_detail_empty_message">Screenshots filed into this folder will appear here.</string>
+    <string name="folder_detail_empty_filtered_message">No screenshots match this filter in this folder.</string>
+    <string name="folder_sort_newest">Newest</string>
+    <string name="folder_sort_oldest">Oldest</string>
+    <string name="folder_sort_name">Name</string>
+    <string name="folder_sort_size">Largest</string>
+    <string name="folder_filter_all">All</string>
+    <string name="folder_filter_favorites">Favorites</string>
+    <string name="folder_filter_with_text">With text</string>
+    <string name="folder_selected_count">%1$d selected</string>
+    <string name="folder_action_favorite">Favorite</string>
+    <string name="folder_action_share">Share</string>
+    <string name="folder_action_archive">Archive</string>
+    <string name="folder_action_delete">Remove</string>
+    <string name="folder_clear_selection">Clear selection</string>
+    <string name="folder_select_screenshot">Select screenshot</string>
+    <string name="folder_delete_confirm_title">Remove from SnapSort?</string>
+    <string name="folder_delete_confirm_message">Remove %1$d item(s) from your SnapSort library? The original files stay on your device.</string>
+    <string name="detail_not_found_title">Screenshot unavailable</string>
+    <string name="detail_not_found_message">This screenshot is no longer in your library.</string>
+    <string name="detail_loading">Loading screenshot</string>
+    <string name="detail_copy_text">Copy text</string>
+    <string name="detail_details_button">Details</string>
+    <string name="detail_favorite_add">Add to favorites</string>
+    <string name="detail_favorite_remove">Remove from favorites</string>
+    <string name="detail_share_description">Share screenshot</string>
+    <string name="detail_copied">Copied to clipboard</string>
+    <string name="detail_no_text">No text recognized in this screenshot yet.</string>
+    <string name="detail_fields_title">Extracted fields</string>
+    <string name="detail_no_fields">No amounts, dates, IDs, or other fields were found.</string>
+    <string name="detail_tags_title">Tags</string>
+    <string name="detail_tag_hint">Add a tag</string>
+    <string name="detail_tag_remove">Remove tag %1$s</string>
+    <string name="detail_text_title">Full text</string>
+    <string name="detail_copy_value">Copy %1$s</string>
+    <string name="detail_open_link">Open link</string>
+    <string name="detail_open_in_maps">Open in maps</string>
+    <string name="detail_position">%1$d of %2$d</string>
+    <string name="detail_needs_review_label">Needs review</string>
+    <string name="detail_field_amount">Amount</string>
+    <string name="detail_field_address">Address</string>
+    <string name="detail_field_date">Date</string>
+    <string name="detail_field_phone">Phone</string>
+    <string name="detail_field_transaction_id">Transaction ID</string>
+    <string name="detail_field_url">Link</string>
+    <string name="detail_field_email">Email</string>
+    <string name="detail_field_other">Other</string>
 </resources>

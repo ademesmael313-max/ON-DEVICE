@@ -31,14 +31,72 @@ interface ScreenshotDao {
     @Query("SELECT * FROM screenshots ORDER BY dateTakenMillis DESC")
     fun observeAll(): Flow<List<ScreenshotEntity>>
 
-    @Query("SELECT * FROM screenshots ORDER BY dateTakenMillis DESC")
+    /** Recent (Home) excludes archived items; folder grids include all. */
+    @Query("SELECT * FROM screenshots WHERE isArchived = 0 ORDER BY dateTakenMillis DESC")
     fun pagingAll(): PagingSource<Int, ScreenshotEntity>
+
+    @Query("SELECT * FROM screenshots WHERE isArchived = 0 ORDER BY dateTakenMillis DESC LIMIT :limit")
+    fun observeRecent(limit: Int): Flow<List<ScreenshotEntity>>
+
+    @Query("SELECT COUNT(*) FROM screenshots WHERE isArchived = 0")
+    fun observeCount(): Flow<Int>
+
+    @Query("SELECT * FROM screenshots WHERE id = :id LIMIT 1")
+    fun observeById(id: Long): Flow<ScreenshotEntity?>
 
     @Query("SELECT * FROM screenshots WHERE folderId = :folderId ORDER BY dateTakenMillis DESC")
     fun observeByFolder(folderId: Long): Flow<List<ScreenshotEntity>>
 
     @Query("SELECT * FROM screenshots WHERE folderId = :folderId ORDER BY dateTakenMillis DESC")
     fun pagingByFolder(folderId: Long): PagingSource<Int, ScreenshotEntity>
+
+    @Query(
+        "SELECT * FROM screenshots WHERE folderId = :folderId " +
+            "AND (:favoritesOnly = 0 OR isFavorite = 1) " +
+            "AND (:hasTextOnly = 0 OR ocrStatus = 'DONE') " +
+            "ORDER BY dateTakenMillis DESC"
+    )
+    fun pagingByFolderNewest(
+        folderId: Long,
+        favoritesOnly: Boolean,
+        hasTextOnly: Boolean
+    ): PagingSource<Int, ScreenshotEntity>
+
+    @Query(
+        "SELECT * FROM screenshots WHERE folderId = :folderId " +
+            "AND (:favoritesOnly = 0 OR isFavorite = 1) " +
+            "AND (:hasTextOnly = 0 OR ocrStatus = 'DONE') " +
+            "ORDER BY dateTakenMillis ASC"
+    )
+    fun pagingByFolderOldest(
+        folderId: Long,
+        favoritesOnly: Boolean,
+        hasTextOnly: Boolean
+    ): PagingSource<Int, ScreenshotEntity>
+
+    @Query(
+        "SELECT * FROM screenshots WHERE folderId = :folderId " +
+            "AND (:favoritesOnly = 0 OR isFavorite = 1) " +
+            "AND (:hasTextOnly = 0 OR ocrStatus = 'DONE') " +
+            "ORDER BY displayName ASC, dateTakenMillis DESC"
+    )
+    fun pagingByFolderName(
+        folderId: Long,
+        favoritesOnly: Boolean,
+        hasTextOnly: Boolean
+    ): PagingSource<Int, ScreenshotEntity>
+
+    @Query(
+        "SELECT * FROM screenshots WHERE folderId = :folderId " +
+            "AND (:favoritesOnly = 0 OR isFavorite = 1) " +
+            "AND (:hasTextOnly = 0 OR ocrStatus = 'DONE') " +
+            "ORDER BY fileSizeBytes DESC, dateTakenMillis DESC"
+    )
+    fun pagingByFolderSize(
+        folderId: Long,
+        favoritesOnly: Boolean,
+        hasTextOnly: Boolean
+    ): PagingSource<Int, ScreenshotEntity>
 
     @Query("SELECT * FROM screenshots WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): ScreenshotEntity?
@@ -60,6 +118,9 @@ interface ScreenshotDao {
 
     @Query("UPDATE screenshots SET isFavorite = :isFavorite WHERE id = :id")
     suspend fun updateFavorite(id: Long, isFavorite: Boolean)
+
+    @Query("UPDATE screenshots SET isArchived = :isArchived WHERE id = :id")
+    suspend fun updateArchived(id: Long, isArchived: Boolean)
 
     @Query(
         "UPDATE screenshots SET ocrText = :ocrText, ocrLanguage = :ocrLanguage, " +
