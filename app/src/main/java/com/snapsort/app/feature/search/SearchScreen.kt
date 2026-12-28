@@ -30,8 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.snapsort.app.R
-import com.snapsort.app.ui.components.EmptyState
-import com.snapsort.app.ui.components.ScreenshotGridItem
+import com.snapsort.app.core.ui.components.EmptyState
+import com.snapsort.app.core.ui.components.ScreenshotGridItem
 
 /**
  * Search screen. Full-text search over recognized text arrives via
@@ -41,6 +41,7 @@ import com.snapsort.app.ui.components.ScreenshotGridItem
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
+    onOpenDetail: (Long) -> Unit,
     viewModel: SearchViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -126,7 +127,10 @@ fun SearchScreen(
                             items = uiState.results,
                             key = { it.id }
                         ) { screenshot ->
-                            ScreenshotGridItem(screenshot = screenshot)
+                            ScreenshotGridItem(
+                                screenshot = screenshot,
+                                onClick = { onOpenDetail(screenshot.id) }
+                            )
                         }
                     }
                 }

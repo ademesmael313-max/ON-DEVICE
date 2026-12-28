@@ -24,6 +24,7 @@
     <string name="home_screenshot_description">Screenshot taken on %1$s</string>
     <string name="home_screenshot_count">%1$d screenshots</string>
     <string name="home_loading">Loading screenshots</string>
+    <string name="home_error_title">Couldn’t load screenshots</string>
 
     <!-- Search -->
     <string name="search_title">Search</string>
@@ -66,4 +67,29 @@
     <string name="onboarding_feature_folders_title">Sorted for you</string>
     <string name="onboarding_feature_folders_description">Screenshots are tagged and sorted into folders in the background. Originals are never moved or deleted without your confirmation.</string>
     <string name="onboarding_get_started">Get started</string>
+
+    <!-- Common -->
+    <string name="common_back">Back</string>
+    <string name="common_error_generic">Something went wrong. Please try again.</string>
+
+    <!-- Screenshot detail -->
+    <string name="detail_title">Screenshot details</string>
+    <string name="detail_empty_message">Details for screenshot %1$d will appear here.</string>
+
+    <!-- Auto-sort rules (Pro) -->
+    <string name="rules_title">Auto-sort rules</string>
+    <string name="rules_empty_title">No auto-sort rules yet</string>
+    <string name="rules_empty_message">Custom auto-sort rules are a SnapSort Pro feature. Create a rule once and matching screenshots sort themselves.</string>
+
+    <!-- Paywall (Pro) -->
+    <string name="paywall_title">SnapSort Pro</string>
+    <string name="paywall_message">Custom auto-sort rules and PDF export, about $2–4 per month. Everything still stays on your device.</string>
+    <string name="paywall_open">See SnapSort Pro</string>
+    <string name="paywall_not_now">Not now</string>
+
+    <!-- Settings features -->
+    <string name="settings_features_title">Features</string>
+    <string name="settings_rules_title">Auto-sort rules</string>
+    <string name="settings_paywall_title">SnapSort Pro</string>
+    <string name="settings_paywall_description">Custom rules and PDF export</string>
 </resources>

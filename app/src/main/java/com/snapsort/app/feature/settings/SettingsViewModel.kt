@@ -2,7 +2,7 @@ package com.snapsort.app.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.snapsort.app.data.preferences.UserPreferencesRepository
+import com.snapsort.app.core.data.preferences.UserPreferencesRepository
 import com.snapsort.app.domain.model.ReducedMotionMode
 import com.snapsort.app.domain.model.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel

@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -48,9 +49,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.snapsort.app.R
-import com.snapsort.app.core.permissions.MediaPermission
-import com.snapsort.app.ui.components.EmptyState
-import com.snapsort.app.ui.components.ScreenshotGridItem
+import com.snapsort.app.core.common.MediaPermission
+import com.snapsort.app.core.ui.UiState
+import com.snapsort.app.core.ui.components.EmptyState
+import com.snapsort.app.core.ui.components.ScreenshotGridItem
 
 /**
  * Home: screenshot grid with permission banner and empty state.
@@ -61,6 +63,7 @@ import com.snapsort.app.ui.components.ScreenshotGridItem
 @Composable
 fun HomeScreen(
     onOpenSearch: () -> Unit,
+    onOpenDetail: (Long) -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -114,8 +117,8 @@ fun HomeScreen(
                 )
             }
 
-            when {
-                uiState.isLoading -> {
+            when (val state = uiState) {
+                UiState.Loading -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
@@ -127,7 +130,7 @@ fun HomeScreen(
                         )
                     }
                 }
-                uiState.screenshots.isEmpty() -> {
+                UiState.Empty -> {
                     EmptyState(
                         icon = Icons.Filled.Image,
                         iconContentDescription = stringResource(R.string.home_empty_title),
@@ -135,11 +138,19 @@ fun HomeScreen(
                         message = stringResource(R.string.home_empty_message)
                     )
                 }
-                else -> {
+                is UiState.Error -> {
+                    EmptyState(
+                        icon = Icons.Filled.ErrorOutline,
+                        iconContentDescription = stringResource(R.string.home_error_title),
+                        title = stringResource(R.string.home_error_title),
+                        message = stringResource(state.messageRes)
+                    )
+                }
+                is UiState.Content -> {
                     Text(
                         text = stringResource(
                             R.string.home_screenshot_count,
-                            uiState.screenshots.size
+                            state.data.size
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -152,10 +163,13 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxSize()
                     ) {
                         items(
-                            items = uiState.screenshots,
+                            items = state.data,
                             key = { it.id }
                         ) { screenshot ->
-                            ScreenshotGridItem(screenshot = screenshot)
+                            ScreenshotGridItem(
+                                screenshot = screenshot,
+                                onClick = { onOpenDetail(screenshot.id) }
+                            )
                         }
                     }
                 }

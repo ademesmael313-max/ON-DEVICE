@@ -7,12 +7,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.snapsort.app.data.preferences.UserPreferencesRepository
+import com.snapsort.app.core.data.preferences.UserPreferencesRepository
 import com.snapsort.app.navigation.SnapSortNavHost
-import com.snapsort.app.navigation.SnapSortRoute
-import com.snapsort.app.ui.theme.ProvideReducedMotion
-import com.snapsort.app.ui.theme.SnapSortTheme
-import com.snapsort.app.ui.theme.rememberEffectiveReducedMotion
+import com.snapsort.app.navigation.HomeDestination
+import com.snapsort.app.navigation.OnboardingDestination
+import com.snapsort.app.core.ui.theme.ProvideReducedMotion
+import com.snapsort.app.core.ui.theme.SnapSortTheme
+import com.snapsort.app.core.ui.theme.rememberEffectiveReducedMotion
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -42,10 +43,10 @@ class MainActivity : ComponentActivity() {
 
             SnapSortTheme(themeMode = themeMode) {
                 ProvideReducedMotion(effectiveReducedMotion = effectiveReducedMotion) {
-                    val startDestination = if (onboardingCompleted) {
-                        SnapSortRoute.HOME
+                    val startDestination: Any = if (onboardingCompleted) {
+                        HomeDestination
                     } else {
-                        SnapSortRoute.ONBOARDING
+                        OnboardingDestination
                     }
                     SnapSortNavHost(startDestination = startDestination)
                 }
