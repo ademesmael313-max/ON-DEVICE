@@ -25,6 +25,7 @@ import com.snapsort.app.core.data.local.BuiltInFolders
 import com.snapsort.app.domain.model.Screenshot
 import com.snapsort.app.domain.model.ScreenshotCategory
 import com.snapsort.app.domain.model.ScreenshotSort
+import com.snapsort.app.domain.model.SearchHit
 import com.snapsort.app.domain.repository.ScreenshotRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
@@ -115,6 +116,40 @@ class ScreenshotRepositoryImpl(
             .map { list -> list.map { it.toDomain() } }
             .flowOn(defaultDispatcher)
     }
+
+    override fun searchPaging(
+        query: String,
+        category: String?,
+        needsReviewOnly: Boolean,
+        dateFromMillis: Long?,
+        dateToMillis: Long?,
+        tagId: Long?,
+        hasAmountOnly: Boolean
+    ): Flow<PagingData<SearchHit>> =
+        Pager(PagingConfig(pageSize = PAGE_SIZE, initialLoadSize = PAGE_SIZE * 2)) {
+            val ftsQuery = buildFtsQuery(query)
+            val source = if (ftsQuery != null) {
+                ftsDao.pagingSearchFiltered(
+                    ftsQuery = ftsQuery,
+                    category = category,
+                    needsReviewOnly = needsReviewOnly,
+                    dateFromMillis = dateFromMillis,
+                    dateToMillis = dateToMillis,
+                    tagId = tagId,
+                    hasAmountOnly = hasAmountOnly
+                )
+            } else {
+                ftsDao.pagingFiltered(
+                    category = category,
+                    needsReviewOnly = needsReviewOnly,
+                    dateFromMillis = dateFromMillis,
+                    dateToMillis = dateToMillis,
+                    tagId = tagId,
+                    hasAmountOnly = hasAmountOnly
+                )
+            }
+            source.map { row -> SearchHit(row.entity.toDomain(), row.snippet) }
+        }.flow.flowOn(ioDispatcher)
 
     override suspend fun getById(id: Long): Screenshot? =
         withContext(ioDispatcher) { screenshotDao.getById(id)?.toDomain() }

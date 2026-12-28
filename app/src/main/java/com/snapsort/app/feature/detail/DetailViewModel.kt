@@ -8,6 +8,7 @@ import com.snapsort.app.R
 import com.snapsort.app.core.data.preferences.UserPreferencesRepository
 import com.snapsort.app.core.ui.UiState
 import com.snapsort.app.domain.model.ExtractedField
+import com.snapsort.app.domain.model.OcrLine
 import com.snapsort.app.domain.model.Screenshot
 import com.snapsort.app.domain.model.Tag
 import com.snapsort.app.domain.repository.ExtractedFieldRepository
@@ -83,6 +84,17 @@ class DetailViewModel @Inject constructor(
     val fields: StateFlow<List<ExtractedField>> =
         currentId.flatMapLatest { id ->
             extractedFieldRepository.observeForScreenshot(id)
+        }.catch { emit(emptyList()) }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = emptyList()
+            )
+
+    /** OCR lines (with boxes) for the visible page — search highlighting. */
+    val lines: StateFlow<List<OcrLine>> =
+        currentId.flatMapLatest { id ->
+            screenshotRepository.observeOcrLines(id)
         }.catch { emit(emptyList()) }
             .stateIn(
                 scope = viewModelScope,
