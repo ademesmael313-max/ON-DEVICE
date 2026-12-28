@@ -118,9 +118,9 @@ dependencies {
 
     // Images
     implementation(libs.coil.compose)
+    implementation(libs.mlkit.text.recognition)
 
-    // ML Kit Text Recognition and Play Billing remain catalog-only
-    // until their phases (OCR, Pro paywall).
+    // Play Billing remains catalog-only until the Pro phase.
 
     // Tests
     testImplementation(libs.junit)

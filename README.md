@@ -5,9 +5,9 @@ device, reads their text on-device, tags them, sorts them into folders, and
 makes them searchable. Screenshot images and recognized text are never
 uploaded.
 
-## Current state: Phase 4 — gallery scanning
+## Current state: Phase 5 — OCR pipeline
 
-Goal: find every screenshot and notice new ones — without ever touching the originals.
+Goal: reliable on-device text extraction that is easy on the battery.
 
 - **Tokens** (`core/ui/theme/`): electric-violet palette over warm
   off-white (light) / deep ink (dark), with a distinct color per
@@ -44,14 +44,22 @@ Goal: find every screenshot and notice new ones — without ever touching the or
   cleanup (full access only). No foreground service; battery
   optimization may delay background work.
 
+- **OCR pipeline**: `OcrEngine` interface with an ML Kit (bundled,
+  fully on-device) implementation; safe downsampling, overlapping
+  tiles for very tall screenshots with merged/deduped lines; a
+  newest-first queue with limited concurrency (2), persisted retry
+  attempts and exponential backoff, permanent-failure marking, and
+  low-battery/low-storage pausing; OCR text + line bounding boxes
+  persisted (schema v3) for search highlighting.
+
 Packages: `core/` (`common`, `data`, `ui`), `domain/`, `feature/`
 (`onboarding`, `home`, `folders`, `search`, `detail`, `rules`,
 `paywall`, `settings`, `gallery`). Hilt DI, single activity,
 edge-to-edge, system splash, type-safe navigation, sealed `UiState`
 pattern, debug + R8 release build types.
 
-ML Kit and Play Billing are declared in the version catalog and
-wired in later phases (OCR, Pro paywall).
+Play Billing is declared in the version catalog and wired in the
+Pro phase. ML Kit Text Recognition (bundled model) is wired here.
 
 ## Build
 

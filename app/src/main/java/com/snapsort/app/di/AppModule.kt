@@ -16,6 +16,7 @@ import com.snapsort.app.core.data.repository.FolderRepositoryImpl
 import com.snapsort.app.core.data.repository.ExtractedFieldRepositoryImpl
 import com.snapsort.app.core.data.repository.RuleRepositoryImpl
 import com.snapsort.app.core.data.repository.ScanProgressRepositoryImpl
+import com.snapsort.app.core.data.ocr.MlKitOcrEngine
 import com.snapsort.app.core.data.repository.ScreenshotScannerRepositoryImpl
 import com.snapsort.app.core.data.scanner.MediaStoreScanner
 import com.snapsort.app.core.data.work.ScanScheduler
@@ -26,6 +27,7 @@ import com.snapsort.app.domain.repository.ExtractedFieldRepository
 import com.snapsort.app.domain.repository.RuleRepository
 import com.snapsort.app.domain.repository.ScanProgressRepository
 import com.snapsort.app.domain.repository.ScreenshotScannerRepository
+import com.snapsort.app.domain.ocr.OcrEngine
 import com.snapsort.app.domain.repository.ScreenshotRepository
 import com.snapsort.app.domain.repository.TagRepository
 import dagger.Module
@@ -70,6 +72,7 @@ object AppModule {
         screenshotDao: ScreenshotDao,
         ftsDao: ScreenshotFtsDao,
         tagDao: TagDao,
+        ocrLineDao: com.snapsort.app.core.data.local.dao.OcrLineDao,
         folderDao: FolderDao,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
         @DefaultDispatcher defaultDispatcher: CoroutineDispatcher
@@ -78,6 +81,7 @@ object AppModule {
         screenshotDao = screenshotDao,
         ftsDao = ftsDao,
         tagDao = tagDao,
+        ocrLineDao = ocrLineDao,
         folderDao = folderDao,
         ioDispatcher = ioDispatcher,
         defaultDispatcher = defaultDispatcher
@@ -161,6 +165,14 @@ object AppModule {
         scheduler = scheduler,
         ioDispatcher = ioDispatcher
     )
+
+    /**
+     * Single ML Kit client for the process lifetime (thread-safe;
+     * the queue's semaphore still bounds concurrent recognitions).
+     */
+    @Provides
+    @Singleton
+    fun provideOcrEngine(): OcrEngine = MlKitOcrEngine()
 
     @Provides
     @Singleton

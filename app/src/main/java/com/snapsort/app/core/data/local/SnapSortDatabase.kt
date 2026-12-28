@@ -10,7 +10,10 @@ import com.snapsort.app.core.data.local.dao.ScreenshotFtsDao
 import com.snapsort.app.core.data.local.dao.ExtractedFieldDao
 import com.snapsort.app.core.data.local.dao.RuleDao
 import com.snapsort.app.core.data.local.dao.TagDao
+import com.snapsort.app.core.data.local.dao.OcrLineDao
+import com.snapsort.app.core.data.local.entity.OcrLineEntity
 import com.snapsort.app.core.data.local.migrations.MIGRATION_1_2
+import com.snapsort.app.core.data.local.migrations.MIGRATION_2_3
 import com.snapsort.app.core.data.local.entity.FolderEntity
 import com.snapsort.app.core.data.local.entity.ScreenshotEntity
 import com.snapsort.app.core.data.local.entity.ScreenshotFts
@@ -20,11 +23,13 @@ import com.snapsort.app.core.data.local.entity.ScreenshotTag
 import com.snapsort.app.core.data.local.entity.TagEntity
 
 /**
- * App database, version 2.
+ * App database, version 3.
  *
  * v1: screenshots/folders/tags + FTS4 search table.
  * v2 (Phase 3): `ocrStatus` + `category` on screenshots, new
  * `rules` and `extracted_fields` tables (see `MIGRATION_1_2`).
+ * v3 (Phase 5): `ocrAttempts` retry counter + `ocr_lines` table
+ * for bounding boxes (see `MIGRATION_2_3`).
  * Schemas are exported to `app/schemas/` and covered by
  * migration tests; never use destructive fallback.
  */
@@ -36,9 +41,10 @@ import com.snapsort.app.core.data.local.entity.TagEntity
         ScreenshotTag::class,
         ScreenshotFts::class,
         RuleEntity::class,
-        ExtractedFieldEntity::class
+        ExtractedFieldEntity::class,
+        OcrLineEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class SnapSortDatabase : RoomDatabase() {
@@ -49,13 +55,14 @@ abstract class SnapSortDatabase : RoomDatabase() {
     abstract fun screenshotFtsDao(): ScreenshotFtsDao
     abstract fun ruleDao(): RuleDao
     abstract fun extractedFieldDao(): ExtractedFieldDao
+    abstract fun ocrLineDao(): OcrLineDao
 
     companion object {
         const val DATABASE_NAME = "snapsort.db"
 
         fun create(context: Context): SnapSortDatabase =
             Room.databaseBuilder(context, SnapSortDatabase::class.java, DATABASE_NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

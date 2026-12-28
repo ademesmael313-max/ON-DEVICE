@@ -28,5 +28,6 @@ data class Screenshot(
     val folderId: Long?,
     val isFavorite: Boolean,
     val isArchived: Boolean,
-    val scannedAtMillis: Long?
+    val scannedAtMillis: Long?,
+    val ocrAttempts: Int = 0
 )

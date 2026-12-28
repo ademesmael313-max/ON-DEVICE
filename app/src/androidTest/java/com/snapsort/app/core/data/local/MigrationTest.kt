@@ -5,6 +5,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.snapsort.app.core.data.local.migrations.MIGRATION_1_2
+import com.snapsort.app.core.data.local.migrations.MIGRATION_2_3
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -77,3 +78,38 @@ class MigrationTest {
         db.close()
     }
 }
+
+    @Test
+    fun migrate2To3AddsOcrColumnsAndLinesTable() {
+        var db: SupportSQLiteDatabase = helper.createDatabase("migration-test-23.db", 2)
+        db.execSQL(
+            "INSERT INTO screenshots (" +
+                "mediaStoreId, contentUri, displayName, dateTakenMillis, " +
+                "dateAddedMillis, width, height, fileSizeBytes, ocrStatus, ocrText, " +
+                "ocrLanguage, category, folderId, isFavorite, " +
+                "isArchived, scannedAtMillis) VALUES (" +
+                "4001, 'content://media/4001', 'Screenshot_4001.png', " +
+                "1700000000000, 1700000000000, 1080, 2400, 999, 'DONE', 'Hello OCR', " +
+                "'en', 'receipt', 1, 0, 0, 1700000001000)"
+        )
+        db.close()
+
+        db = helper.runMigrationsAndValidate("migration-test-23.db", 3, true, MIGRATION_2_3)
+
+        db.query(
+            "SELECT ocrText, category, ocrAttempts FROM screenshots WHERE mediaStoreId = 4001"
+        ).use { cursor ->
+            assertEquals(true, cursor.moveToFirst())
+            assertEquals("Hello OCR", cursor.getString(0))
+            assertEquals("receipt", cursor.getString(1))
+            assertEquals(0, cursor.getInt(2))
+        }
+
+        db.execSQL(
+            "INSERT INTO ocr_lines (screenshotId, text, left, top, right, bottom, " +
+                "blockIndex, lineIndex) VALUES " +
+                "(1, 'Hello OCR', 10, 20, 300, 60, 0, 0)"
+        )
+        db.close()
+    }
+

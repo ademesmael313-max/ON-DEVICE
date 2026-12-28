@@ -5,14 +5,17 @@ import com.snapsort.app.core.common.DefaultDispatcher
 import com.snapsort.app.core.common.IoDispatcher
 import com.snapsort.app.core.data.local.SnapSortDatabase
 import com.snapsort.app.core.data.local.dao.FolderDao
+import com.snapsort.app.core.data.local.dao.OcrLineDao
 import com.snapsort.app.core.data.local.dao.ScreenshotDao
 import com.snapsort.app.core.data.local.dao.ScreenshotFtsDao
 import com.snapsort.app.core.data.local.dao.TagDao
 import com.snapsort.app.core.data.local.dao.buildFtsQuery
 import com.snapsort.app.core.data.local.entity.ScreenshotEntity
 import com.snapsort.app.core.data.local.entity.ScreenshotFts
-import com.snapsort.app.core.data.local.entity.toDomain
 import com.snapsort.app.core.data.local.entity.toEntity
+import com.snapsort.app.core.data.local.entity.toDomain
+import com.snapsort.app.domain.model.OcrLine
+import com.snapsort.app.domain.model.OcrResult
 import com.snapsort.app.domain.model.OcrStatus
 import com.snapsort.app.domain.model.Screenshot
 import com.snapsort.app.domain.repository.ScreenshotRepository
@@ -37,6 +40,7 @@ class ScreenshotRepositoryImpl(
     private val ftsDao: ScreenshotFtsDao,
     private val tagDao: TagDao,
     private val folderDao: FolderDao,
+    private val ocrLineDao: OcrLineDao,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher
 ) : ScreenshotRepository {
@@ -98,6 +102,7 @@ class ScreenshotRepositoryImpl(
                 screenshotDao.deleteById(id)
                 ftsDao.deleteByScreenshotId(id)
                 tagDao.deleteTagsForScreenshot(id)
+                ocrLineDao.deleteForScreenshot(id)
             }
         }
     }
@@ -136,6 +141,54 @@ class ScreenshotRepositoryImpl(
      * matches text, tags, and folders. Must be called inside a
      * transaction (reads are part of the same unit of work).
      */
+    override suspend fun setOcrStatus(id: Long, status: OcrStatus, attempts: Int) {
+        withContext(ioDispatcher) {
+            screenshotDao.updateOcrStatus(id, status.name, attempts)
+        }
+    }
+
+    override suspend fun saveOcrResult(
+        id: Long,
+        result: OcrResult,
+        attempts: Int,
+        scannedAtMillis: Long?
+    ) {
+        withContext(ioDispatcher) {
+            database.withTransaction {
+                screenshotDao.updateOcrResultWithAttempts(
+                    id = id,
+                    ocrText = result.text,
+                    ocrLanguage = result.language,
+                    ocrStatus = OcrStatus.DONE.name,
+                    scannedAtMillis = scannedAtMillis,
+                    attempts = attempts
+                )
+                val entity = screenshotDao.getById(id)
+                if (entity != null) {
+                    ftsDao.upsert(ftsRowFor(entity))
+                }
+                ocrLineDao.deleteForScreenshot(id)
+                if (result.lines.isNotEmpty()) {
+                    ocrLineDao.insertAll(
+                        result.lines.map { line ->
+                            line.copy(screenshotId = id, id = 0L).toEntity()
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    override fun observeOcrLines(screenshotId: Long): Flow<List<OcrLine>> =
+        ocrLineDao.observeForScreenshot(screenshotId)
+            .map { list -> list.map { it.toDomain() } }
+            .flowOn(defaultDispatcher)
+
+    override suspend fun ocrLinesFor(screenshotId: Long): List<OcrLine> =
+        withContext(ioDispatcher) {
+            ocrLineDao.getForScreenshot(screenshotId).map { it.toDomain() }
+        }
+
     private suspend fun ftsRowFor(entity: ScreenshotEntity): ScreenshotFts {
         val tagNames = tagDao.getTagsForScreenshot(entity.id)
             .joinToString(separator = " ") { it.name }

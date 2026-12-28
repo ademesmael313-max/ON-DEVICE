@@ -7,6 +7,7 @@ import com.snapsort.app.core.data.local.dao.FolderDao
 import com.snapsort.app.core.data.local.dao.ScreenshotDao
 import com.snapsort.app.core.data.local.dao.ScreenshotFtsDao
 import com.snapsort.app.core.data.local.dao.ExtractedFieldDao
+import com.snapsort.app.core.data.local.dao.OcrLineDao
 import com.snapsort.app.core.data.local.dao.RuleDao
 import com.snapsort.app.core.data.local.dao.TagDao
 import com.snapsort.app.core.data.local.migrations.MIGRATION_1_2
@@ -51,4 +52,7 @@ object DatabaseModule {
     @Provides
     fun provideExtractedFieldDao(db: SnapSortDatabase): ExtractedFieldDao =
         db.extractedFieldDao()
+
+    @Provides
+    fun provideOcrLineDao(db: SnapSortDatabase): OcrLineDao = db.ocrLineDao()
 }

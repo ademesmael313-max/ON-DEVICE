@@ -9,6 +9,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.snapsort.app.core.common.MediaPermission
 import com.snapsort.app.core.data.repository.FolderRepositoryImpl
+import com.snapsort.app.core.data.work.OcrScheduler
 import com.snapsort.app.core.data.work.ScanScheduler
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -42,6 +43,9 @@ class SnapSortApp : Application(), Configuration.Provider {
     @Inject
     lateinit var scanScheduler: ScanScheduler
 
+    @Inject
+    lateinit var ocrScheduler: OcrScheduler
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val observerHandler = Handler(Looper.getMainLooper())
 
@@ -59,6 +63,7 @@ class SnapSortApp : Application(), Configuration.Provider {
         super.onCreate()
         appScope.launch { folderRepository.ensureBuiltIns() }
         scanScheduler.enqueuePeriodicScan()
+        ocrScheduler.enqueuePeriodicOcr()
         if (MediaPermission.hasAnyAccess(this)) {
             registerMediaObserver()
         }
