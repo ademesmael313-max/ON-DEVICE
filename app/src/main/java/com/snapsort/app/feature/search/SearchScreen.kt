@@ -43,7 +43,7 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
-    onOpenDetail: (Long) -> Unit,
+    onOpenDetail: (Long, List<Long>, String?) -> Unit,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     viewModel: SearchViewModel = hiltViewModel()
@@ -121,7 +121,13 @@ fun SearchScreen(
                                     R.string.home_screenshot_description,
                                     dateLabel
                                 ),
-                                onClick = { onOpenDetail(screenshot.id) },
+                                onClick = {
+                                    onOpenDetail(
+                                        screenshot.id,
+                                        uiState.results.map { it.id },
+                                        uiState.query
+                                    )
+                                },
                                 index = index,
                                 sharedKey = screenshotSharedElementKey(screenshot.id),
                                 sharedTransitionScope = sharedTransitionScope,

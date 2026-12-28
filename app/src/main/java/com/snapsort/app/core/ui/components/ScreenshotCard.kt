@@ -3,6 +3,7 @@ package com.snapsort.app.core.ui.components
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.aspectRatio
@@ -21,6 +22,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.snapsort.app.core.ui.theme.SnapSortShapeTokens
@@ -55,7 +58,9 @@ fun ScreenshotCard(
     index: Int = 0,
     sharedKey: String? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    onLongClick: (() -> Unit)? = null,
+    selected: Boolean = false
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val haptic = LocalHapticFeedback.current
@@ -82,7 +87,21 @@ fun ScreenshotCard(
         }
     }
 
-    if (onClick != null) {
+    if (selected) {
+        cardModifier = cardModifier.semantics { this.selected = true }
+    }
+
+    if (onClick != null && onLongClick != null) {
+        cardModifier = cardModifier.combinedClickable(
+            interactionSource = interactionSource,
+            indication = null,
+            role = Role.Button,
+            onClickLabel = contentDescription,
+            onLongClickLabel = contentDescription,
+            onClick = onClick,
+            onLongClick = onLongClick
+        )
+    } else if (onClick != null) {
         cardModifier = cardModifier.clickable(
             interactionSource = interactionSource,
             indication = null,

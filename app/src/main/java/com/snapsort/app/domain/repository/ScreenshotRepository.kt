@@ -4,7 +4,9 @@ import com.snapsort.app.domain.model.OcrStatus
 import com.snapsort.app.domain.model.OcrLine
 import com.snapsort.app.domain.model.OcrResult
 import com.snapsort.app.domain.model.Screenshot
+import androidx.paging.PagingData
 import com.snapsort.app.domain.model.ScreenshotCategory
+import com.snapsort.app.domain.model.ScreenshotSort
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -22,6 +24,25 @@ interface ScreenshotRepository {
 
     fun observeByFolder(folderId: Long): Flow<List<Screenshot>>
 
+    /** Latest non-archived screenshots (Home "Recent"), bounded. */
+    fun observeRecent(limit: Int): Flow<List<Screenshot>>
+
+    /** Non-archived screenshot count (Home header). */
+    fun observeCount(): Flow<Int>
+
+    fun observeById(id: Long): Flow<Screenshot?>
+
+    /** Paged non-archived screenshots, newest first (Home grid). */
+    fun pagingAll(): Flow<PagingData<Screenshot>>
+
+    /** Paged folder grid with sort + favorites/text filters. */
+    fun pagingByFolder(
+        folderId: Long,
+        sort: ScreenshotSort,
+        favoritesOnly: Boolean,
+        hasTextOnly: Boolean
+    ): Flow<PagingData<Screenshot>>
+
     fun search(query: String): Flow<List<Screenshot>>
 
     suspend fun getById(id: Long): Screenshot?
@@ -38,6 +59,8 @@ interface ScreenshotRepository {
     suspend fun delete(id: Long)
 
     suspend fun setFavorite(id: Long, isFavorite: Boolean)
+
+    suspend fun setArchived(id: Long, isArchived: Boolean)
 
     /**
      * Persist an OCR outcome for [id] and re-index its text in the

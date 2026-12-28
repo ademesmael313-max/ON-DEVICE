@@ -1,5 +1,9 @@
 package com.snapsort.app.core.data.repository
 
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.map
 import androidx.room.withTransaction
 import com.snapsort.app.core.common.DefaultDispatcher
 import com.snapsort.app.core.common.IoDispatcher
@@ -20,6 +24,7 @@ import com.snapsort.app.domain.model.OcrStatus
 import com.snapsort.app.core.data.local.BuiltInFolders
 import com.snapsort.app.domain.model.Screenshot
 import com.snapsort.app.domain.model.ScreenshotCategory
+import com.snapsort.app.domain.model.ScreenshotSort
 import com.snapsort.app.domain.repository.ScreenshotRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
@@ -51,6 +56,48 @@ class ScreenshotRepositoryImpl(
         screenshotDao.observeAll()
             .map { list -> list.map { it.toDomain() } }
             .flowOn(defaultDispatcher)
+
+    override fun observeRecent(limit: Int): Flow<List<Screenshot>> =
+        screenshotDao.observeRecent(limit)
+            .map { list -> list.map { it.toDomain() } }
+            .flowOn(defaultDispatcher)
+
+    override fun observeCount(): Flow<Int> =
+        screenshotDao.observeCount().flowOn(defaultDispatcher)
+
+    override fun observeById(id: Long): Flow<Screenshot?> =
+        screenshotDao.observeById(id)
+            .map { entity -> entity?.toDomain() }
+            .flowOn(defaultDispatcher)
+
+    override fun pagingAll(): Flow<PagingData<Screenshot>> =
+        Pager(PagingConfig(pageSize = PAGE_SIZE, initialLoadSize = PAGE_SIZE * 2)) {
+            screenshotDao.pagingAll().map { it.toDomain() }
+        }.flow.flowOn(ioDispatcher)
+
+    override fun pagingByFolder(
+        folderId: Long,
+        sort: ScreenshotSort,
+        favoritesOnly: Boolean,
+        hasTextOnly: Boolean
+    ): Flow<PagingData<Screenshot>> =
+        Pager(PagingConfig(pageSize = PAGE_SIZE, initialLoadSize = PAGE_SIZE * 2)) {
+            val source = when (sort) {
+                ScreenshotSort.NEWEST_FIRST -> screenshotDao.pagingByFolderNewest(
+                    folderId, favoritesOnly, hasTextOnly
+                )
+                ScreenshotSort.OLDEST_FIRST -> screenshotDao.pagingByFolderOldest(
+                    folderId, favoritesOnly, hasTextOnly
+                )
+                ScreenshotSort.NAME -> screenshotDao.pagingByFolderName(
+                    folderId, favoritesOnly, hasTextOnly
+                )
+                ScreenshotSort.SIZE_LARGEST_FIRST -> screenshotDao.pagingByFolderSize(
+                    folderId, favoritesOnly, hasTextOnly
+                )
+            }
+            source.map { it.toDomain() }
+        }.flow.flowOn(ioDispatcher)
 
     override fun observeByFolder(folderId: Long): Flow<List<Screenshot>> =
         screenshotDao.observeByFolder(folderId)
@@ -107,6 +154,10 @@ class ScreenshotRepositoryImpl(
                 ocrLineDao.deleteForScreenshot(id)
             }
         }
+    }
+
+    override suspend fun setArchived(id: Long, isArchived: Boolean) {
+        withContext(ioDispatcher) { screenshotDao.updateArchived(id, isArchived) }
     }
 
     override suspend fun setFavorite(id: Long, isFavorite: Boolean) {
@@ -246,5 +297,9 @@ class ScreenshotRepositoryImpl(
             tagsText = tagNames,
             folderName = folderName
         )
+    }
+
+    private companion object {
+        const val PAGE_SIZE = 40
     }
 }

@@ -21,12 +21,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.hasRoute
-import androidx.navigation.toRoute
 import com.snapsort.app.BuildConfig
 import com.snapsort.app.R
 import com.snapsort.app.core.ui.components.BottomBar
 import com.snapsort.app.core.ui.components.BottomBarDestination
 import com.snapsort.app.feature.detail.DetailScreen
+import com.snapsort.app.feature.folderdetail.FolderDetailScreen
 import com.snapsort.app.feature.folders.FoldersScreen
 import com.snapsort.app.feature.gallery.GalleryScreen
 import com.snapsort.app.feature.home.HomeScreen
@@ -84,6 +84,7 @@ private fun isBottomBarVisible(destination: NavDestination?): Boolean {
     if (destination == null) return true
     return !destination.hasRoute<OnboardingDestination>() &&
         !destination.hasRoute<DetailDestination>() &&
+        !destination.hasRoute<FolderDestination>() &&
         !destination.hasRoute<RulesDestination>() &&
         !destination.hasRoute<PaywallDestination>() &&
         !destination.hasRoute<GalleryDestination>()
@@ -158,8 +159,16 @@ fun SnapSortNavHost(
                         onOpenSearch = {
                             navController.navigate(SearchDestination)
                         },
-                        onOpenDetail = { screenshotId ->
-                            navController.navigate(DetailDestination(screenshotId))
+                        onOpenDetail = { screenshotId, siblingIds ->
+                            navController.navigate(
+                                DetailDestination(
+                                    screenshotId = screenshotId,
+                                    siblingIds = siblingIds
+                                )
+                            )
+                        },
+                        onOpenFolder = { folderId ->
+                            navController.navigate(FolderDestination(folderId))
                         },
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = this
@@ -167,20 +176,43 @@ fun SnapSortNavHost(
                 }
                 composable<SearchDestination> {
                     SearchScreen(
-                        onOpenDetail = { screenshotId ->
-                            navController.navigate(DetailDestination(screenshotId))
+                        onOpenDetail = { screenshotId, siblingIds, query ->
+                            navController.navigate(
+                                DetailDestination(
+                                    screenshotId = screenshotId,
+                                    siblingIds = siblingIds,
+                                    highlightQuery = query
+                                )
+                            )
                         },
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = this
                     )
                 }
                 composable<FoldersDestination> {
-                    FoldersScreen()
+                    FoldersScreen(
+                        onOpenFolder = { folderId ->
+                            navController.navigate(FolderDestination(folderId))
+                        }
+                    )
                 }
-                composable<DetailDestination> { backStackEntry ->
-                    val detail: DetailDestination = backStackEntry.toRoute()
+                composable<FolderDestination> {
+                    FolderDetailScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenDetail = { screenshotId, siblingIds ->
+                            navController.navigate(
+                                DetailDestination(
+                                    screenshotId = screenshotId,
+                                    siblingIds = siblingIds
+                                )
+                            )
+                        },
+                        sharedTransitionScope = this@SharedTransitionLayout,
+                        animatedVisibilityScope = this
+                    )
+                }
+                composable<DetailDestination> {
                     DetailScreen(
-                        screenshotId = detail.screenshotId,
                         onBack = { navController.popBackStack() },
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = this
