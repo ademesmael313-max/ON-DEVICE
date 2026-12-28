@@ -193,4 +193,23 @@
     <string name="detail_field_url">Link</string>
     <string name="detail_field_email">Email</string>
     <string name="detail_field_other">Other</string>
+    <string name="search_recent_title">Recent searches</string>
+    <string name="search_clear_recents">Clear</string>
+    <string name="search_chip_all">All</string>
+    <string name="search_chip_receipts">Receipts</string>
+    <string name="search_chip_transfers">Money transfers</string>
+    <string name="search_chip_addresses">Addresses</string>
+    <string name="search_chip_notes">Notes</string>
+    <string name="search_chip_chats">Chats</string>
+    <string name="search_chip_codes">Codes and tickets</string>
+    <string name="search_chip_other">Other</string>
+    <string name="search_chip_needs_review">Needs review</string>
+    <string name="search_date_any">Any time</string>
+    <string name="search_date_today">Today</string>
+    <string name="search_date_7d">Last 7 days</string>
+    <string name="search_date_30d">Last 30 days</string>
+    <string name="search_has_amount">Has amount</string>
+    <string name="search_no_filtered_message">No screenshots match these filters.</string>
+    <string name="search_expand_description">Search screenshots</string>
+    <string name="search_snippet_fallback_date">%1$s</string>
 </resources>

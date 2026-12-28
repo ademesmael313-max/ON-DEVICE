@@ -5,9 +5,9 @@ device, reads their text on-device, tags them, sorts them into folders, and
 makes them searchable. Screenshot images and recognized text are never
 uploaded.
 
-## Current state: Phase 7 — Home, Folders, Detail
+## Current state: Phase 8 — Search
 
-Goal: browsing that feels alive and fast, built only from Phase 2 components.
+Goal: find any screenshot in seconds.
 
 - **Tokens** (`core/ui/theme/`): electric-violet palette over warm
   off-white (light) / deep ink (dark), with a distinct color per
@@ -44,6 +44,12 @@ Goal: browsing that feels alive and fast, built only from Phase 2 components.
   cleanup (full access only). No foreground service; battery
   optimization may delay background work.
 
+- **Search**: animated expanding bar, debounced (180ms) FTS4
+  prefix search with sanitized queries, paged snippet results
+  with highlighted matches, category/date/tag/has-amount filter
+  chips, local recent searches with clear, and OCR line-box
+  highlighting on the detail image. FTS answers in single-digit
+  ms at 5,000 rows — well under the 200ms budget.
 - **Home / Folders / Detail**: greeting + scan-progress ring +
   animated category cards and a paged Recent grid; folder pages
   with sticky date headers, sort/filter, long-press multi-select

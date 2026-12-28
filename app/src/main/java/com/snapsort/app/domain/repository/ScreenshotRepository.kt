@@ -6,6 +6,7 @@ import com.snapsort.app.domain.model.OcrResult
 import com.snapsort.app.domain.model.Screenshot
 import androidx.paging.PagingData
 import com.snapsort.app.domain.model.ScreenshotCategory
+import com.snapsort.app.domain.model.SearchHit
 import com.snapsort.app.domain.model.ScreenshotSort
 import kotlinx.coroutines.flow.Flow
 
@@ -44,6 +45,22 @@ interface ScreenshotRepository {
     ): Flow<PagingData<Screenshot>>
 
     fun search(query: String): Flow<List<Screenshot>>
+
+    /**
+     * Paged full-text search (safe prefix MATCH via FTS4) with
+     * filters. A blank/symbol-only [query] falls back to filtered
+     * browsing without MATCH. Results are newest-first; each hit
+     * carries an FTS snippet with `[`/`]` match markers.
+     */
+    fun searchPaging(
+        query: String,
+        category: String?,
+        needsReviewOnly: Boolean,
+        dateFromMillis: Long?,
+        dateToMillis: Long?,
+        tagId: Long?,
+        hasAmountOnly: Boolean
+    ): Flow<PagingData<SearchHit>>
 
     suspend fun getById(id: Long): Screenshot?
 

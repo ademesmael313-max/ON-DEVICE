@@ -13,6 +13,7 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateOffsetAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -71,6 +72,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -99,6 +102,7 @@ import com.snapsort.app.core.ui.theme.MotionSprings
 import com.snapsort.app.core.ui.theme.isReducedMotion
 import com.snapsort.app.core.ui.theme.Spacing
 import com.snapsort.app.domain.model.ExtractedField
+import com.snapsort.app.domain.model.OcrLine
 import com.snapsort.app.domain.model.ExtractedFieldType
 import com.snapsort.app.domain.model.Screenshot
 import com.snapsort.app.domain.model.Tag
@@ -124,6 +128,7 @@ fun DetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val fields by viewModel.fields.collectAsStateWithLifecycle()
+    val lines by viewModel.lines.collectAsStateWithLifecycle()
     val tags by viewModel.tags.collectAsStateWithLifecycle()
     val requestedBefore by viewModel.mediaPermissionRequested.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -270,6 +275,11 @@ fun DetailScreen(
                                 DetailPage(
                                     screenshotId = pageId,
                                     isInitialPage = pageId == viewModel.route.screenshotId,
+                                    highlightLines = if (pageId == screenshot.id) {
+                                        highlightQueryLines(lines, viewModel.highlightQuery)
+                                    } else {
+                                        emptyList()
+                                    },
                                     viewModel = viewModel,
                                     sharedTransitionScope = sharedTransitionScope,
                                     animatedVisibilityScope = animatedVisibilityScope
@@ -345,6 +355,7 @@ fun DetailScreen(
 private fun DetailPage(
     screenshotId: Long,
     isInitialPage: Boolean,
+    highlightLines: List<OcrLine>,
     viewModel: DetailViewModel,
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?
@@ -377,6 +388,9 @@ private fun DetailPage(
     ZoomableImage(
         model = current.contentUri,
         contentDescription = stringResource(R.string.detail_title),
+        highlightLines = highlightLines,
+        originalWidth = current.width,
+        originalHeight = current.height,
         modifier = heroModifier
     )
 }
@@ -390,7 +404,10 @@ private fun DetailPage(
 private fun ZoomableImage(
     model: String,
     contentDescription: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    highlightLines: List<OcrLine> = emptyList(),
+    originalWidth: Int = 0,
+    originalHeight: Int = 0
 ) {
     var scaleTarget by remember(model) { mutableStateOf(1f) }
     var offsetTarget by remember(model) { mutableStateOf(Offset.Zero) }
@@ -410,6 +427,8 @@ private fun ZoomableImage(
         scaleTarget = (scaleTarget * zoomChange).coerceIn(1f, 5f)
         offsetTarget = if (scaleTarget <= 1f) Offset.Zero else offsetTarget + panChange
     }
+
+    val highlightColor = MaterialTheme.colorScheme.primary
 
     Box(
         modifier = modifier
@@ -441,7 +460,57 @@ private fun ZoomableImage(
                     translationY = offset.y
                 }
         )
+        if (highlightLines.isNotEmpty() && originalWidth > 0 && originalHeight > 0) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        translationX = offset.x
+                        translationY = offset.y
+                    }
+            ) {
+                val fitScale = minOf(
+                    size.width / originalWidth.toFloat(),
+                    size.height / originalHeight.toFloat()
+                )
+                if (fitScale > 0f) {
+                    val originX = (size.width - originalWidth * fitScale) / 2f
+                    val originY = (size.height - originalHeight * fitScale) / 2f
+                    for (line in highlightLines) {
+                        val box = line.boundingBox
+                        val topLeft = Offset(
+                            originX + box.left * fitScale,
+                            originY + box.top * fitScale
+                        )
+                        val rectSize = Size(
+                            (box.right - box.left) * fitScale,
+                            (box.bottom - box.top) * fitScale
+                        )
+                        drawRect(
+                            color = highlightColor.copy(alpha = 0.30f),
+                            topLeft = topLeft,
+                            size = rectSize
+                        )
+                        drawRect(
+                            color = highlightColor,
+                            topLeft = topLeft,
+                            size = rectSize,
+                            style = Stroke(width = 3f)
+                        )
+                    }
+                }
+            }
+        }
     }
+}
+
+/** OCR lines whose text contains the search query (for image highlight boxes). */
+private fun highlightQueryLines(lines: List<OcrLine>, query: String?): List<OcrLine> {
+    val needle = query?.trim().orEmpty()
+    if (needle.isEmpty()) return emptyList()
+    return lines.filter { it.text.contains(needle, ignoreCase = true) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -13,6 +13,8 @@ import com.snapsort.app.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+private const val MAX_RECENT_SEARCHES = 10
+
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     name = "user_preferences"
 )
@@ -31,6 +33,7 @@ class UserPreferencesRepository(
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val MEDIA_PERMISSION_REQUESTED = booleanPreferencesKey("media_permission_requested")
         val CUSTOM_SCREENSHOT_FOLDERS = stringSetPreferencesKey("custom_screenshot_folders")
+        val RECENT_SEARCHES = stringPreferencesKey("recent_searches")
     }
 
     val themeMode: Flow<ThemeMode> = context.dataStore.data
@@ -45,6 +48,21 @@ class UserPreferencesRepository(
     /** True once the photo-access dialog has been shown at least once. */
     val mediaPermissionRequested: Flow<Boolean> = context.dataStore.data
         .map { prefs -> prefs[Keys.MEDIA_PERMISSION_REQUESTED] ?: false }
+
+    /**
+     * Recent search queries, most recent first (max 10), stored
+     * locally in DataStore. Newlines are the separator; queries
+     * are single-line by construction.
+     */
+    val recentSearches: Flow<List<String>> = context.dataStore.data
+        .map { prefs ->
+            prefs[Keys.RECENT_SEARCHES]
+                ?.split("\n")
+                ?.filter { it.isNotBlank() }
+                ?.distinct()
+                ?.take(MAX_RECENT_SEARCHES)
+                ?: emptyList()
+        }
 
     /** User-added screenshot folders (normalized, trailing slash). */
     val customScreenshotFolders: Flow<Set<String>> = context.dataStore.data
@@ -64,6 +82,25 @@ class UserPreferencesRepository(
 
     suspend fun setMediaPermissionRequested(requested: Boolean) {
         context.dataStore.edit { prefs -> prefs[Keys.MEDIA_PERMISSION_REQUESTED] = requested }
+    }
+
+    /** Moves [query] to the front of the recent-searches list. */
+    suspend fun addRecentSearch(query: String) {
+        val clean = query.trim().replace("\n", " ").replace("\r", " ")
+        if (clean.isEmpty()) return
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.RECENT_SEARCHES]
+                ?.split("\n")
+                ?.filter { it.isNotBlank() }
+                ?: emptyList()
+            val updated = listOf(clean) +
+                current.filterNot { it.equals(clean, ignoreCase = true) }
+            prefs[Keys.RECENT_SEARCHES] = updated.take(MAX_RECENT_SEARCHES).joinToString("\n")
+        }
+    }
+
+    suspend fun clearRecentSearches() {
+        context.dataStore.edit { prefs -> prefs.remove(Keys.RECENT_SEARCHES) }
     }
 
     suspend fun addCustomScreenshotFolder(folder: String) {
