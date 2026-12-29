@@ -30,21 +30,21 @@ interface ScreenshotFtsDao {
     @Query(
         "SELECT s.* FROM screenshots s " +
             "INNER JOIN screenshots_fts f ON f.rowid = s.id " +
-            "WHERE f MATCH :ftsQuery ORDER BY s.dateTakenMillis DESC"
+            "WHERE screenshots_fts MATCH :ftsQuery ORDER BY s.dateTakenMillis DESC"
     )
     fun search(ftsQuery: String): Flow<List<ScreenshotEntity>>
 
     @Query(
         "SELECT s.* FROM screenshots s " +
             "INNER JOIN screenshots_fts f ON f.rowid = s.id " +
-            "WHERE f MATCH :ftsQuery ORDER BY s.dateTakenMillis DESC"
+            "WHERE screenshots_fts MATCH :ftsQuery ORDER BY s.dateTakenMillis DESC"
     )
     suspend fun searchOnce(ftsQuery: String): List<ScreenshotEntity>
 
     @Query(
         "SELECT s.* FROM screenshots s " +
             "INNER JOIN screenshots_fts f ON f.rowid = s.id " +
-            "WHERE f MATCH :ftsQuery ORDER BY s.dateTakenMillis DESC"
+            "WHERE screenshots_fts MATCH :ftsQuery ORDER BY s.dateTakenMillis DESC"
     )
     fun pagingSearch(ftsQuery: String): PagingSource<Int, ScreenshotEntity>
 
@@ -58,7 +58,7 @@ interface ScreenshotFtsDao {
         "SELECT s.*, snippet(screenshots_fts, '[', ']', '...', 0, 12) AS snippet " +
             "FROM screenshots s " +
             "INNER JOIN screenshots_fts f ON f.rowid = s.id " +
-            "WHERE f MATCH :ftsQuery " +
+            "WHERE screenshots_fts MATCH :ftsQuery " +
         "AND (CAST(:needsReviewOnly AS INTEGER) = 0 OR s.isNeedsReview = 1) " +
             "AND (CAST(:needsReviewOnly AS INTEGER) = 1 OR :category IS NULL OR s.category = :category) " +
             "AND (:dateFromMillis IS NULL OR s.dateTakenMillis >= :dateFromMillis) " +
