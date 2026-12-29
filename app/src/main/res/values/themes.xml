@@ -2,7 +2,7 @@
 <resources>
     <style name="Theme.SnapSort" parent="Theme.SplashScreen">
         <item name="android:windowBackground">@color/splash_background</item>
-        <item name="android:statusBarColor">?attr/colorSurface</item>
-        <item name="android:navigationBarColor">?attr/colorSurface</item>
+        <item name="android:statusBarColor">@color/splash_background</item>
+        <item name="android:navigationBarColor">@color/splash_background</item>
     </style>
 </resources>

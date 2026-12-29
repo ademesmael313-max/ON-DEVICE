@@ -95,13 +95,28 @@ Pro phase. ML Kit Text Recognition (bundled model) is wired here.
 
 ## Build
 
-Requires JDK 17 and the Android SDK (API 35).
+Requires JDK 17 and the Android SDK with platform 35 installed
+(Android Studio: SDK Manager → Android 15 / API 35; Settings →
+Build Tools → Gradle → Gradle JDK = JDK 17). The Gradle 8.9
+wrapper is committed, so no local Gradle install is needed —
+the first run downloads the Gradle distribution and dependencies
+(needs network once). Android Studio locates the SDK via
+`local.properties` (`sdk.dir=...`, machine-specific, never
+committed); on the command line set `ANDROID_HOME` instead.
 
 ```bash
-gradle wrapper --gradle-version 8.9   # once, if the wrapper is not present
 ./gradlew assembleDebug installDebug
 ./gradlew assembleRelease             # R8-minified release build
 ```
+
+The first successful build generates the Room schema JSON files
+under `app/schemas/` — commit them; the migration tests read them.
+
+If a build fails, re-run with `--stacktrace` (or copy the
+"What went wrong" section plus the first error lines above
+Gradle's generic "Try:" footer) — that top section names the
+failing task and cause. Most first-sync failures are a missing
+API 35 platform or a JDK other than 17 selected in Android Studio.
 
 ## Privacy rules (non-negotiable)
 
