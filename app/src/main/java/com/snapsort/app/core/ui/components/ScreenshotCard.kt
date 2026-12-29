@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class, androidx.compose.foundation.ExperimentalFoundationApi)
+
 package com.snapsort.app.core.ui.components
 
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -67,7 +69,7 @@ fun ScreenshotCard(
     val pressed by interactionSource.collectIsPressedAsState()
 
     LaunchedEffect(pressed) {
-        if (pressed) haptic.performHapticFeedback(HapticFeedbackType.GestureStart)
+        if (pressed) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
     }
 
     var cardModifier = modifier
@@ -81,7 +83,7 @@ fun ScreenshotCard(
     if (sharedKey != null && sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
             cardModifier = cardModifier.sharedElement(
-                sharedContentState = rememberSharedContentState(key = sharedKey),
+                state = rememberSharedContentState(key = sharedKey),
                 animatedVisibilityScope = animatedVisibilityScope
             )
         }

@@ -5,7 +5,7 @@ import android.graphics.Rect
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
-import com.google.mlkit.vision.text.TextRecognizerOptions
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.snapsort.app.domain.model.BoundingBox
 import com.snapsort.app.domain.model.OcrLine
 import com.snapsort.app.domain.model.OcrResult

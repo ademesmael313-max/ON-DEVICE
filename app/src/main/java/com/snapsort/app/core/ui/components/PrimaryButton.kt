@@ -35,7 +35,7 @@ fun PrimaryButton(
     val pressed by interactionSource.collectIsPressedAsState()
 
     LaunchedEffect(pressed) {
-        if (pressed) haptic.performHapticFeedback(HapticFeedbackType.GestureStart)
+        if (pressed) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
     }
 
     Button(

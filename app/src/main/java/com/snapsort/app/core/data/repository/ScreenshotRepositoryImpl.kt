@@ -75,8 +75,10 @@ class ScreenshotRepositoryImpl(
 
     override fun pagingAll(): Flow<PagingData<Screenshot>> =
         Pager(PagingConfig(pageSize = PAGE_SIZE, initialLoadSize = PAGE_SIZE * 2)) {
-            screenshotDao.pagingAll().map { it.toDomain() }
-        }.flow.flowOn(ioDispatcher)
+            screenshotDao.pagingAll()
+        }.flow
+            .map { pagingData -> pagingData.map { it.toDomain() } }
+            .flowOn(ioDispatcher)
 
     override fun pagingByFolder(
         folderId: Long,
@@ -85,7 +87,7 @@ class ScreenshotRepositoryImpl(
         hasTextOnly: Boolean
     ): Flow<PagingData<Screenshot>> =
         Pager(PagingConfig(pageSize = PAGE_SIZE, initialLoadSize = PAGE_SIZE * 2)) {
-            val source = when (sort) {
+            when (sort) {
                 ScreenshotSort.NEWEST_FIRST -> screenshotDao.pagingByFolderNewest(
                     folderId, favoritesOnly, hasTextOnly
                 )
@@ -99,8 +101,9 @@ class ScreenshotRepositoryImpl(
                     folderId, favoritesOnly, hasTextOnly
                 )
             }
-            source.map { it.toDomain() }
-        }.flow.flowOn(ioDispatcher)
+        }.flow
+            .map { pagingData -> pagingData.map { it.toDomain() } }
+            .flowOn(ioDispatcher)
 
     override fun observeByFolder(folderId: Long): Flow<List<Screenshot>> =
         screenshotDao.observeByFolder(folderId)
@@ -150,8 +153,12 @@ class ScreenshotRepositoryImpl(
                     hasAmountOnly = hasAmountOnly
                 )
             }
-            source.map { row -> SearchHit(row.entity.toDomain(), row.snippet) }
-        }.flow.flowOn(ioDispatcher)
+            source
+        }.flow
+            .map { pagingData ->
+                pagingData.map { row -> SearchHit(row.entity.toDomain(), row.snippet) }
+            }
+            .flowOn(ioDispatcher)
 
     override suspend fun getById(id: Long): Screenshot? =
         withContext(ioDispatcher) { screenshotDao.getById(id)?.toDomain() }

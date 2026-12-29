@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
+
 package com.snapsort.app.navigation
 
 import androidx.compose.animation.SharedTransitionLayout
@@ -20,7 +22,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.hasRoute
 import com.snapsort.app.BuildConfig
 import com.snapsort.app.R
 import com.snapsort.app.core.ui.components.BottomBar
@@ -50,30 +51,45 @@ private val BottomTabs = listOf(
         labelRes = R.string.nav_home,
         contentDescriptionRes = R.string.nav_home_content_description,
         icon = Icons.Filled.Home,
-        isCurrent = { it?.hasRoute<HomeDestination>() == true }
+        isCurrent = { it.isDestination<HomeDestination>() }
     ),
     BottomTab(
         destination = SearchDestination,
         labelRes = R.string.nav_search,
         contentDescriptionRes = R.string.nav_search_content_description,
         icon = Icons.Filled.Search,
-        isCurrent = { it?.hasRoute<SearchDestination>() == true }
+        isCurrent = { it.isDestination<SearchDestination>() }
     ),
     BottomTab(
         destination = FoldersDestination,
         labelRes = R.string.nav_folders,
         contentDescriptionRes = R.string.nav_folders_content_description,
         icon = Icons.Filled.Folder,
-        isCurrent = { it?.hasRoute<FoldersDestination>() == true }
+        isCurrent = { it.isDestination<FoldersDestination>() }
     ),
     BottomTab(
         destination = SettingsDestination,
         labelRes = R.string.nav_settings,
         contentDescriptionRes = R.string.nav_settings_content_description,
         icon = Icons.Filled.Settings,
-        isCurrent = { it?.hasRoute<SettingsDestination>() == true }
+        isCurrent = { it.isDestination<SettingsDestination>() }
     )
 )
+
+/**
+ * Type-safe destination check for Navigation 2.8 (the reified
+ * `NavDestination.hasRoute<T>()` API only arrived in 2.9):
+ * generated routes are the destination's fully-qualified class
+ * name, followed by path args (`/…`) or query args (`?…`) for
+ * data-class destinations.
+ */
+private fun NavDestination?.isDestination(fqcn: String): Boolean {
+    val route = this?.route ?: return false
+    return route == fqcn || route.startsWith("$fqcn/") || route.startsWith("$fqcn?")
+}
+
+private inline fun <reified T : Any> NavDestination?.isDestination(): Boolean =
+    isDestination(T::class.qualifiedName.orEmpty())
 
 /**
  * Full-screen destinations render without the bottom bar:
@@ -82,12 +98,12 @@ private val BottomTabs = listOf(
  */
 private fun isBottomBarVisible(destination: NavDestination?): Boolean {
     if (destination == null) return true
-    return !destination.hasRoute<OnboardingDestination>() &&
-        !destination.hasRoute<DetailDestination>() &&
-        !destination.hasRoute<FolderDestination>() &&
-        !destination.hasRoute<RulesDestination>() &&
-        !destination.hasRoute<PaywallDestination>() &&
-        !destination.hasRoute<GalleryDestination>()
+    return !destination.isDestination<OnboardingDestination>() &&
+        !destination.isDestination<DetailDestination>() &&
+        !destination.isDestination<FolderDestination>() &&
+        !destination.isDestination<RulesDestination>() &&
+        !destination.isDestination<PaywallDestination>() &&
+        !destination.isDestination<GalleryDestination>()
 }
 
 /**
