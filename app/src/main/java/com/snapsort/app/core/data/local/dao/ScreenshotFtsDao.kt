@@ -8,6 +8,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.snapsort.app.core.data.local.entity.ScreenshotEntity
 import com.snapsort.app.core.data.local.entity.ScreenshotFts
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Full-text search over [ScreenshotFts]. User input is sanitized by
