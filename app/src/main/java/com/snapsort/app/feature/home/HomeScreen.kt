@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -119,6 +120,20 @@ fun HomeScreen(
     )
     val hasAccess = accessState == MediaAccessState.FULL ||
         accessState == MediaAccessState.PARTIAL
+
+    // Granting access mid-session (banner dialog, or returning from
+    // system Settings) must start a scan right away: neither the
+    // permission callback nor the resume-state refresh enqueues
+    // one, and the periodic job can be ~30 min away. Fire only on
+    // the false -> true transition; the already-granted entry case
+    // is covered by MainActivity's app-open check.
+    var previousHasAccess by remember { mutableStateOf(hasAccess) }
+    LaunchedEffect(hasAccess) {
+        if (hasAccess && !previousHasAccess) {
+            viewModel.scanNow()
+        }
+        previousHasAccess = hasAccess
+    }
 
     val pagingItems = viewModel.recentPaging.collectAsLazyPagingItems()
     val gridState = rememberLazyGridState()

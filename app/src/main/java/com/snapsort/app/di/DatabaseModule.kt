@@ -11,6 +11,8 @@ import com.snapsort.app.core.data.local.dao.OcrLineDao
 import com.snapsort.app.core.data.local.dao.RuleDao
 import com.snapsort.app.core.data.local.dao.TagDao
 import com.snapsort.app.core.data.local.migrations.MIGRATION_1_2
+import com.snapsort.app.core.data.local.migrations.MIGRATION_2_3
+import com.snapsort.app.core.data.local.migrations.MIGRATION_3_4
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -30,7 +32,7 @@ object DatabaseModule {
             context,
             SnapSortDatabase::class.java,
             SnapSortDatabase.DATABASE_NAME
-        ).addMigrations(MIGRATION_1_2)
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
     }
 
