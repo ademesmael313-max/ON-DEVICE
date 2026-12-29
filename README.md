@@ -121,6 +121,17 @@ Gradle JVM, click its "Apply compatible Gradle JDK configuration
 and sync" action, or set Settings → Build Tools → Gradle →
 Gradle JDK to 17.
 
+Note: the daemon-JVM pin applies to command-line `gradlew`
+runs; Android Studio's explicitly selected Gradle JDK takes
+precedence during IDE sync, so set that selection to 17 (or
+the embedded JBR, 21) there. On JDK 25 the build scripts
+cannot even be evaluated — Gradle 8.9's embedded Kotlin
+compiler dies with `IllegalArgumentException: 25.0.4.1` from
+`JavaVersion.parse` while compiling `settings.gradle.kts`.
+Do not run the `wrapper` task to fix this (the 8.9 wrapper is
+committed); if Android Studio regenerated it locally, revert
+with `git checkout -- gradle/wrapper gradlew gradlew.bat`.
+
 If a build fails, re-run with `--stacktrace` (or copy the
 "What went wrong" section plus the first error lines above
 Gradle's generic "Try:" footer) — that top section names the
