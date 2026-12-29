@@ -7,7 +7,6 @@ import android.os.Looper
 import android.provider.MediaStore
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
-import com.snapsort.app.core.common.MediaPermission
 import com.snapsort.app.core.data.repository.FolderRepositoryImpl
 import com.snapsort.app.core.data.work.ClassificationScheduler
 import com.snapsort.app.core.data.work.OcrScheduler
@@ -69,9 +68,13 @@ class SnapSortApp : Application(), Configuration.Provider {
         scanScheduler.enqueuePeriodicScan()
         ocrScheduler.enqueuePeriodicOcr()
         classificationScheduler.enqueuePeriodicClassification()
-        if (MediaPermission.hasAnyAccess(this)) {
-            registerMediaObserver()
-        }
+        // Registered unconditionally: observing needs no permission,
+        // deliveries only occur for permitted media, and the scan
+        // worker re-checks access before reading. Registering only
+        // when permission was already granted at process start meant
+        // a mid-session grant (e.g. from the Home banner) got no
+        // observer — and no scan — until the next process restart.
+        registerMediaObserver()
     }
 
     private fun registerMediaObserver() {

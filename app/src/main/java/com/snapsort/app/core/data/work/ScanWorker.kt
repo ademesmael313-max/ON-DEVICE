@@ -23,6 +23,7 @@ import com.snapsort.app.domain.repository.ScanProgressRepository
 import com.snapsort.app.domain.repository.ScreenshotRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -58,7 +59,28 @@ class ScanWorker @AssistedInject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result = withContext(ioDispatcher) {
+    override suspend fun doWork(): Result {
+        return try {
+            withContext(ioDispatcher) { runScan() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Never leave persisted progress stuck at SCANNING or fail
+            // silently: surface FAILED so Home shows the scan card's
+            // retry action. (No exception text is persisted or logged.)
+            runCatching {
+                scanProgressRepository.setProgress(
+                    ScanProgress(
+                        state = ScanState.FAILED,
+                        updatedAtMillis = System.currentTimeMillis()
+                    )
+                )
+            }
+            Result.failure()
+        }
+    }
+
+    private suspend fun runScan(): Result {
         val access = MediaPermission.accessState(
             context = applicationContext,
             shouldShowRationale = false,
@@ -68,7 +90,7 @@ class ScanWorker @AssistedInject constructor(
             scanProgressRepository.setProgress(
                 ScanProgress(state = ScanState.FAILED, updatedAtMillis = System.currentTimeMillis())
             )
-            return@withContext Result.failure()
+            return Result.failure()
         }
 
         val detected = scanner.discoverScreenshotFolders()
@@ -157,7 +179,7 @@ class ScanWorker @AssistedInject constructor(
         cancelProgressNotification()
         // Newly indexed rows wait as PENDING for the OCR queue.
         ocrScheduler.enqueueOcr()
-        Result.success()
+        return Result.success()
     }
 
     private suspend fun showProgressNotification(scanned: Int, total: Int) {
