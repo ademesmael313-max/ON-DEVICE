@@ -287,5 +287,3 @@ class RegexFieldExtractor @Inject constructor() : FieldExtractor {
         val PO_BOX = Regex("p\\.?o\\.?\\s*box\\s*\\d+", RegexOption.IGNORE_CASE)
     }
 }
-EOF
-echo "extractor written"

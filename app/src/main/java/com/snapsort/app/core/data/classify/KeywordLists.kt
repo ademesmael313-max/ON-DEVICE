@@ -26,7 +26,7 @@ data class CategoryKeywords(
     val patterns: List<WeightedPattern> = emptyList()
 )
 
-/** Shape of `assets/keywords/*.json` files (one per language/region). */
+/** Shape of a keyword JSON asset file (one per language/region). */
 @Serializable
 data class KeywordListFile(
     val language: String = "",
