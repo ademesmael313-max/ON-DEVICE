@@ -1,7 +1,6 @@
 package com.snapsort.app.core.ui.theme
 
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.SpringAnimationSpec
 import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -50,19 +49,19 @@ object MotionDurations {
 object MotionSprings {
 
     /** Tight and responsive — press feedback, small state changes. */
-    fun <T> snappy(): SpringAnimationSpec<T> = spring(
+    fun <T> snappy() = spring<T>(
         dampingRatio = 0.8f,
         stiffness = Spring.StiffnessMedium
     )
 
     /** Slow and smooth — entrances, counters, large moves. */
-    fun <T> gentle(): SpringAnimationSpec<T> = spring(
+    fun <T> gentle() = spring<T>(
         dampingRatio = 0.9f,
         stiffness = Spring.StiffnessLow
     )
 
     /** Playful overshoot — sparing use (success states, hero). */
-    fun <T> bouncy(): SpringAnimationSpec<T> = spring(
+    fun <T> bouncy() = spring<T>(
         dampingRatio = Spring.DampingRatioLowBouncy,
         stiffness = Spring.StiffnessMediumLow
     )

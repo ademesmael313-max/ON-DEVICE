@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
+
 package com.snapsort.app.feature.detail
 
 import android.content.ClipData
@@ -260,6 +262,16 @@ fun DetailScreen(
                         onAction = onBack
                     )
                 }
+                UiState.Empty -> {
+                    EmptyState(
+                        icon = Icons.Filled.ErrorOutline,
+                        iconContentDescription = stringResource(R.string.detail_not_found_title),
+                        title = stringResource(R.string.detail_not_found_title),
+                        message = stringResource(R.string.detail_not_found_message),
+                        actionLabel = stringResource(R.string.common_back),
+                        onAction = onBack
+                    )
+                }
                 is UiState.Content -> {
                     val screenshot = state.data
                     Box(modifier = Modifier.fillMaxSize()) {
@@ -377,7 +389,7 @@ private fun DetailPage(
     if (isInitialPage && sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
             heroModifier = heroModifier.sharedElement(
-                sharedContentState = rememberSharedContentState(
+                state = rememberSharedContentState(
                     key = screenshotSharedElementKey(screenshotId)
                 ),
                 animatedVisibilityScope = animatedVisibilityScope

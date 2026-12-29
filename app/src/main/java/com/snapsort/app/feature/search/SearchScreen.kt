@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
+
 package com.snapsort.app.feature.search
 
 import androidx.compose.animation.AnimatedVisibility
@@ -59,7 +61,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
-import androidx.paging.compose.itemSnapshotList
 import com.snapsort.app.R
 import com.snapsort.app.core.ui.components.EmptyState
 import com.snapsort.app.core.ui.components.ScreenshotCard
@@ -137,7 +138,7 @@ fun SearchScreen(
                     .fillMaxWidth()
                     .padding(horizontal = Spacing.Screen, vertical = Spacing.Sm)
             ) {
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = expanded,
                     enter = fadeIn() + expandHorizontally(expandFrom = Alignment.Start),
                     exit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.Start)
@@ -150,7 +151,7 @@ fun SearchScreen(
                         onSearch = viewModel::recordRecentSearch
                     )
                 }
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = !expanded,
                     enter = fadeIn() + expandHorizontally(),
                     exit = fadeOut() + shrinkHorizontally()

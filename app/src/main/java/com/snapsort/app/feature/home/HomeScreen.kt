@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
+
 package com.snapsort.app.feature.home
 
 import android.content.Intent
@@ -56,7 +58,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
-import androidx.paging.compose.itemSnapshotList
 import com.snapsort.app.R
 import com.snapsort.app.core.common.MediaAccessState
 import com.snapsort.app.core.common.MediaPermission
