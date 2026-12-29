@@ -112,6 +112,15 @@ committed); on the command line set `ANDROID_HOME` instead.
 The first successful build generates the Room schema JSON files
 under `app/schemas/` — commit them; the migration tests read them.
 
+The Gradle daemon JVM is pinned to JDK 17 in
+`gradle/daemon-jvm.properties` (Gradle 8.9 cannot run on newer
+JVMs such as 25); a matching JDK is auto-detected or, via the
+Foojay resolver in `settings.gradle.kts`, auto-downloaded on
+first sync. If Android Studio still reports an incompatible
+Gradle JVM, click its "Apply compatible Gradle JDK configuration
+and sync" action, or set Settings → Build Tools → Gradle →
+Gradle JDK to 17.
+
 If a build fails, re-run with `--stacktrace` (or copy the
 "What went wrong" section plus the first error lines above
 Gradle's generic "Try:" footer) — that top section names the
