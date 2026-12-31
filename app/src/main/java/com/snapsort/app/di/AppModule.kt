@@ -126,11 +126,19 @@ object AppModule {
     @Provides
     @Singleton
     fun provideTagRepository(
+        database: SnapSortDatabase,
+        screenshotDao: ScreenshotDao,
         tagDao: TagDao,
+        ftsDao: ScreenshotFtsDao,
+        folderDao: FolderDao,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
         @DefaultDispatcher defaultDispatcher: CoroutineDispatcher
     ): TagRepository = TagRepositoryImpl(
+        database = database,
+        screenshotDao = screenshotDao,
         tagDao = tagDao,
+        ftsDao = ftsDao,
+        folderDao = folderDao,
         ioDispatcher = ioDispatcher,
         defaultDispatcher = defaultDispatcher
     )

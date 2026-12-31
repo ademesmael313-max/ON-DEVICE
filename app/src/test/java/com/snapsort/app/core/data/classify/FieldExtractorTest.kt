@@ -27,6 +27,42 @@ class FieldExtractorTest {
     }
 
     @Test
+    fun everyAmountFormatWithCurrencyBeforeOrAfter() {
+        // Regression table: comma-grouped amounts used to lose
+        // everything after the first comma ("ETB 5,000" -> 5).
+        val cases = listOf(
+            "ETB 5,000" to "5000 ETB",
+            "5,000 ETB" to "5000 ETB",
+            "ETB 5000" to "5000 ETB",
+            "5000 ETB" to "5000 ETB",
+            "ETB 1,200.50" to "1200.50 ETB",
+            "1,200.50 ETB" to "1200.50 ETB",
+            "ETB 12,500" to "12500 ETB",
+            "12,500 ETB" to "12500 ETB",
+            "\$1,200" to "1200 USD",
+            "\$5000" to "5000 USD",
+            "\$42.50" to "42.50 USD",
+            "USD 42.50" to "42.50 USD",
+            "42.50 USD" to "42.50 USD",
+            "Total: 12,500" to "12500",
+            "Total: 5000" to "5000",
+            "Total: 1,200.50" to "1200.50"
+        )
+        for ((input, expected) in cases) {
+            val amounts = values(input, ExtractedFieldType.AMOUNT)
+            assertTrue("$input should yield $expected, was $amounts", expected in amounts)
+        }
+    }
+
+    @Test
+    fun commaAmountsDoNotTruncateAtTheComma() {
+        // The exact reported misreads:
+        assertTrue(values("ETB 5,000", ExtractedFieldType.AMOUNT).none { it == "5 ETB" })
+        assertTrue(values("5,000 ETB", ExtractedFieldType.AMOUNT).none { it == "000 ETB" })
+        assertTrue(values("\$1,200", ExtractedFieldType.AMOUNT).none { it == "1 USD" })
+    }
+
+    @Test
     fun labeledAmountsWithoutCurrencyAreKept() {
         val amounts = values("Total: 4250.50\nBalance: 100", ExtractedFieldType.AMOUNT)
         assertTrue("4250.50" in amounts)

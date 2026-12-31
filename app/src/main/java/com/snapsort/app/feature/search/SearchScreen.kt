@@ -79,7 +79,7 @@ import java.util.Locale
  * results. Filter chips (category, date range, tag, has-amount),
  * recent searches with clear, snippet rows with highlighted
  * matches, and paged loading so 5,000-item libraries stay fast
- * (<200ms per query: FTS4 answers in single-digit ms; the 180ms
+ * (<200ms per query: FTS5 answers in single-digit ms; the 180ms
  * debounce only prevents per-keystroke churn). Result rows
  * animate moves when pages/filters reorder them.
  */

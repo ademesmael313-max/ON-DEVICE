@@ -39,7 +39,7 @@ import kotlinx.coroutines.withContext
  * Room-backed [ScreenshotRepository].
  *
  * Every write runs inside [SnapSortDatabase.withTransaction] together
- * with its FTS4 index update, so the `screenshots` table and the
+ * with its FTS5 index update, so the `screenshots` table and the
  * `screenshots_fts` virtual table can never drift apart. Disk work
  * is confined to [IoDispatcher]; mapping runs on [DefaultDispatcher].
  */

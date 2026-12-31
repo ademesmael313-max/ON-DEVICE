@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Screenshot data access.
  *
- * Writes keep the FTS4 index in sync with the screenshot row in the
+ * Writes keep the FTS5 index in sync with the screenshot row in the
  * same transaction ([upsert], [update], [delete], [updateOcrResult]),
  * so full-text search never observes a row without its index entry
  * (or vice versa). Implementations run all disk work on background
@@ -47,7 +47,7 @@ interface ScreenshotRepository {
     fun search(query: String): Flow<List<Screenshot>>
 
     /**
-     * Paged full-text search (safe prefix MATCH via FTS4) with
+     * Paged full-text search (safe prefix MATCH via FTS5/unicode61) with
      * filters. A blank/symbol-only [query] falls back to filtered
      * browsing without MATCH. Results are newest-first; each hit
      * carries an FTS snippet with `[`/`]` match markers.

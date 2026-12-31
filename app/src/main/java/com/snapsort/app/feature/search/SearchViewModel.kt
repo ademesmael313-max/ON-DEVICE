@@ -58,7 +58,7 @@ private data class SearchRequest(
  * combination drives a **paged FTS** stream (`cachedIn`, so
  * rotation keeps the loaded pages). The FTS MATCH expression is
  * sanitized + prefix-quoted in the repository, so operators in
- * the query can never break it. FTS4 over the local index answers
+ * the query can never break it. FTS5 over the local index answers
  * in single-digit milliseconds at 5,000 rows — well under the
  * 200ms budget on mid-range phones; the debounce only guards
  * against per-keystroke query churn.

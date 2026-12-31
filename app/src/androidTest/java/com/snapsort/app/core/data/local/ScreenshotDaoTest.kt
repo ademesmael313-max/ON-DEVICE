@@ -141,6 +141,61 @@ class ScreenshotDaoTest {
     }
 
     @Test
+    fun partialWordsMatchAndTokensAreAnded() = runTest {
+        val dao = database.screenshotDao()
+        val ftsDao = database.screenshotFtsDao()
+        val id = dao.insert(sampleScreenshot())
+        ftsDao.upsert(
+            ScreenshotFts(
+                rowid = id,
+                ocrText = "Coffee receipt 42 dollars",
+                tagsText = "cafe urgent",
+                folderName = "Receipts"
+            )
+        )
+
+        // Partial word: bare prefix term matches the longer token.
+        assertEquals(1, ftsDao.searchOnce(buildFtsQuery("coff")!!).size)
+        // Partial second word in a multi-token query.
+        assertEquals(1, ftsDao.searchOnce(buildFtsQuery("coffee rec")!!).size)
+        // Tag-name partial word.
+        assertEquals(1, ftsDao.searchOnce(buildFtsQuery("urg")!!).size)
+        // AND semantics: one unmatched token excludes the row.
+        assertEquals(0, ftsDao.searchOnce(buildFtsQuery("coffee airport")!!).size)
+    }
+
+    @Test
+    fun unicode61HandlesCaseAccentsAndPunctuation() = runTest {
+        val dao = database.screenshotDao()
+        val ftsDao = database.screenshotFtsDao()
+        val id = dao.insert(
+            sampleScreenshot(
+                mediaStoreId = 1002L,
+                ocrText = "Café Übermensch — naïve résumé, Zürich!"
+            )
+        )
+        ftsDao.upsert(
+            ScreenshotFts(
+                rowid = id,
+                ocrText = "Café Übermensch — naïve résumé, Zürich!",
+                tagsText = "",
+                folderName = ""
+            )
+        )
+
+        // Diacritic-insensitive: plain ASCII finds accented tokens.
+        assertEquals(1, ftsDao.searchOnce(buildFtsQuery("cafe")!!).size)
+        assertEquals(1, ftsDao.searchOnce(buildFtsQuery("uber")!!).size)
+        assertEquals(1, ftsDao.searchOnce(buildFtsQuery("naive")!!).size)
+        assertEquals(1, ftsDao.searchOnce(buildFtsQuery("resume")!!).size)
+        // Case-insensitive prefix on a non-ASCII token.
+        assertEquals(1, ftsDao.searchOnce(buildFtsQuery("ZÜR")!!).size)
+        // Punctuation separates tokens: "naïve" sits after an em
+        // dash and before a comma, yet is findable on its own.
+        assertEquals(1, ftsDao.searchOnce(buildFtsQuery("naive resume")!!).size)
+    }
+
+    @Test
     fun pagingSourceLoadsRows() = runTest {
         val dao = database.screenshotDao()
         dao.insert(sampleScreenshot(mediaStoreId = 2001L))

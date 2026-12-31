@@ -210,23 +210,35 @@ class RegexFieldExtractor @Inject constructor() : FieldExtractor {
             "$" to "USD", "€" to "EUR", "£" to "GBP", "¥" to "JPY", "ብር" to "ETB"
         )
 
-        // "$42.50" / "€ 10" / "ብር 5000"
+        /**
+         * Amount number in every accepted shape: comma-grouped
+         * ("5,000", "1,200.50", "12,500") or plain ("5000",
+         * "42.50"). The comma alternative must come first AND
+         * must not require a decimal part: previously the first
+         * alternative required `.\d{1,2}`, so "5,000" fell
+         * through to `\d+` and matched only "5" (and "5,000 ETB"
+         * matched "000 ETB").
+         */
+        private const val AMOUNT_NUMBER =
+            "\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:\\.\\d{1,2})?"
+
+        // "$42.50" / "€ 10" / "ብር 5000" / "$1,200"
         val SYMBOL_AMOUNT = Regex(
-            "([$€£¥]|ብር)\\s?(\\d{1,3}(?:,\\d{3})*(?:\\.\\d{1,2})|\\d+(?:\\.\\d{1,2})?)"
+            "([$€£¥]|ብር)\\s?($AMOUNT_NUMBER)"
         )
-        // "ETB 5,000.00" / "USD 42"
+        // "ETB 5,000.00" / "USD 42" / "ETB 5000"
         val CODE_FIRST_AMOUNT = Regex(
-            "\\b(USD|EUR|GBP|ETB|KES|NGN|AED|INR|JPY|CHF|CAD|AUD|birr)\\s?(\\d{1,3}(?:,\\d{3})*(?:\\.\\d{1,2})|\\d+(?:\\.\\d{1,2})?)",
+            "\\b(USD|EUR|GBP|ETB|KES|NGN|AED|INR|JPY|CHF|CAD|AUD|birr)\\s?($AMOUNT_NUMBER)",
             RegexOption.IGNORE_CASE
         )
-        // "42.50 USD" / "5000 ETB"
+        // "42.50 USD" / "5000 ETB" / "5,000 ETB"
         val CODE_AFTER_AMOUNT = Regex(
-            "\\b(\\d{1,3}(?:,\\d{3})*(?:\\.\\d{1,2})|\\d+(?:\\.\\d{1,2})?)\\s?(USD|EUR|GBP|ETB|KES|NGN|AED|INR|JPY|CHF|CAD|AUD|birr)\\b",
+            "\\b($AMOUNT_NUMBER)\\s?(USD|EUR|GBP|ETB|KES|NGN|AED|INR|JPY|CHF|CAD|AUD|birr)\\b",
             RegexOption.IGNORE_CASE
         )
-        // "Total: 4250.50" (currency unknown)
+        // "Total: 4250.50" / "Total: 12,500" (currency unknown)
         val LABELED_AMOUNT = Regex(
-            "(?:amount|total|paid|balance|price|ወጪ)\\s*[:\\-]?\\s*(\\d{1,3}(?:,\\d{3})*(?:\\.\\d{1,2})|\\d+(?:\\.\\d{1,2})?)",
+            "(?:amount|total|paid|balance|price|ወጪ)\\s*[:\\-]?\\s*($AMOUNT_NUMBER)",
             RegexOption.IGNORE_CASE
         )
 
