@@ -134,6 +134,8 @@ fun DetailScreen(
     val tags by viewModel.tags.collectAsStateWithLifecycle()
     val requestedBefore by viewModel.mediaPermissionRequested.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val clipLabel = stringResource(R.string.app_name)
+    val shareChooserTitle = stringResource(R.string.detail_share_description)
 
     var requestedThisSession by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -197,7 +199,7 @@ fun DetailScreen(
                         }
                         IconButton(
                             onClick = {
-                                shareScreenshot(context, currentScreenshot.contentUri)
+                                shareScreenshot(context, shareChooserTitle, currentScreenshot.contentUri)
                             },
                             modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                         ) {
@@ -236,11 +238,12 @@ fun DetailScreen(
 
             when (val state = uiState) {
                 UiState.Loading -> {
+                    val loadingDescription = stringResource(R.string.detail_loading)
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .semantics {
-                                contentDescription = context.getString(R.string.detail_loading)
+                                contentDescription = loadingDescription
                             },
                         contentAlignment = Alignment.Center
                     ) {
@@ -317,7 +320,7 @@ fun DetailScreen(
                                 )
                                 Spacer(modifier = Modifier.weight(1f))
                                 TextButton(
-                                    onClick = { copyText(context, screenshot.ocrText) },
+                                    onClick = { copyText(context, clipLabel, screenshot.ocrText) },
                                     enabled = screenshot.ocrText.isNotBlank(),
                                     modifier = Modifier.sizeIn(
                                         minWidth = 48.dp,
@@ -595,6 +598,7 @@ private fun DetailBottomSheet(
     onRemoveTag: (Long) -> Unit
 ) {
     val context = LocalContext.current
+    val clipLabel = stringResource(R.string.app_name)
     var newTagName by remember { mutableStateOf("") }
     val sheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true
@@ -647,7 +651,7 @@ private fun DetailBottomSheet(
                 fields.forEach { field ->
                     FieldRow(
                         field = field,
-                        onCopy = { copyText(context, field.value) },
+                        onCopy = { copyText(context, clipLabel, field.value) },
                         onOpenLink = { openUrl(context, field.value) },
                         onOpenInMaps = { openInMaps(context, field.value) }
                     )
@@ -667,15 +671,16 @@ private fun DetailBottomSheet(
                         .padding(top = Spacing.Sm)
                 ) {
                     items(items = tags, key = { tag -> tag.id }) { tag ->
+                        val removeTagDescription = stringResource(
+                            R.string.detail_tag_remove,
+                            tag.name
+                        )
                         TagChip(
                             label = tag.name,
                             color = Color(tag.colorArgb),
                             onClick = { onRemoveTag(tag.id) },
                             modifier = Modifier.semantics {
-                                contentDescription = context.getString(
-                                    R.string.detail_tag_remove,
-                                    tag.name
-                                )
+                                contentDescription = removeTagDescription
                             }
                         )
                     }
@@ -830,14 +835,14 @@ private fun highlightedText(text: String, query: String?, highlightColor: Color)
         }
     }
 
-private fun copyText(context: Context, text: String) {
+private fun copyText(context: Context, clipLabel: String, text: String) {
     if (text.isBlank()) return
     val clipboard = context.getSystemService(ClipboardManager::class.java)
-    clipboard?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.app_name), text))
+    clipboard?.setPrimaryClip(ClipData.newPlainText(clipLabel, text))
     Toast.makeText(context, R.string.detail_copied, Toast.LENGTH_SHORT).show()
 }
 
-private fun shareScreenshot(context: Context, contentUri: String) {
+private fun shareScreenshot(context: Context, chooserTitle: String, contentUri: String) {
     val uri = runCatching { Uri.parse(contentUri) }.getOrNull() ?: return
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "image/*"
@@ -846,7 +851,7 @@ private fun shareScreenshot(context: Context, contentUri: String) {
     }
     runCatching {
         context.startActivity(
-            Intent.createChooser(intent, context.getString(R.string.detail_share_description))
+            Intent.createChooser(intent, chooserTitle)
         )
     }
 }

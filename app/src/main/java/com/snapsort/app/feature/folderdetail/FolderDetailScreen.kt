@@ -130,6 +130,8 @@ fun FolderDetailScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val requestedBefore by viewModel.mediaPermissionRequested.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val exportShareTitle = stringResource(R.string.export_share_title)
+    val exportFailedMessage = stringResource(R.string.export_failed)
     var requestedThisSession by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
@@ -174,13 +176,13 @@ fun FolderDetailScreen(
                     context.startActivity(
                         Intent.createChooser(
                             intent,
-                            context.getString(R.string.export_share_title)
+                            exportShareTitle
                         )
                     )
                 }
                 FolderExportEvent.Failed -> {
                     snackbarHostState.showSnackbar(
-                        message = context.getString(R.string.export_failed)
+                        message = exportFailedMessage
                     )
                 }
             }
@@ -466,12 +468,14 @@ fun FolderDetailScreen(
                             label = stringResource(R.string.folder_action_favorite),
                             onClick = viewModel::toggleFavoriteSelected
                         )
+                        val shareChooserTitle = stringResource(R.string.folder_action_share)
                         SelectionAction(
                             icon = Icons.Filled.Share,
-                            label = stringResource(R.string.folder_action_share),
+                            label = shareChooserTitle,
                             onClick = {
                                 shareScreenshots(
                                     context = context,
+                                    chooserTitle = shareChooserTitle,
                                     uris = snapshotItems
                                         .filter { it.id in selectedIds }
                                         .map { Uri.parse(it.contentUri) }
@@ -690,7 +694,7 @@ private fun SelectionAction(
     }
 }
 
-private fun shareScreenshots(context: android.content.Context, uris: List<Uri>) {
+private fun shareScreenshots(context: android.content.Context, chooserTitle: String, uris: List<Uri>) {
     if (uris.isEmpty()) return
     val intent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
         type = "image/*"
@@ -699,7 +703,7 @@ private fun shareScreenshots(context: android.content.Context, uris: List<Uri>) 
     }
     runCatching {
         context.startActivity(
-            Intent.createChooser(intent, context.getString(R.string.folder_action_share))
+            Intent.createChooser(intent, chooserTitle)
         )
     }
 }

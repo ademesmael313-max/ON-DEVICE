@@ -186,7 +186,7 @@ jobs:
             echo "===MERGER-END===" >> instrumented.log
             echo "===DEX-BEGIN===" >> instrumented.log
             echo "DEXCOUNT-HILTMODULE:" >> instrumented.log
-            unzip -p app/build/outputs/apk/debug/app-debug.apk 'classes*.dex' 2>/dev/null | strings | grep -c "ScanWorker_HiltModule" >> instrumented.log || true
+            unzip -p app/build/outputs/apk/debug/app-debug.apk 'classes*.dex' 2>/dev/null | strings | grep -c "_HiltModule" >> instrumented.log || true
             echo "DEXCOUNT-FQCNKEY:" >> instrumented.log
             unzip -p app/build/outputs/apk/debug/app-debug.apk 'classes*.dex' 2>/dev/null | strings | grep -x "com.snapsort.app.core.data.work.ScanWorker" | wc -l >> instrumented.log || true
             echo "===DEX-END===" >> instrumented.log

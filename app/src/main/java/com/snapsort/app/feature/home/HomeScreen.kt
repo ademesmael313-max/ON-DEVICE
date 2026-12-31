@@ -286,9 +286,10 @@ fun HomeScreen(
                                 .heightIn(min = 220.dp),
                             contentAlignment = Alignment.Center
                         ) {
+                            val loadingDescription = stringResource(R.string.home_loading)
                             CircularProgressIndicator(
                                 modifier = Modifier.semantics {
-                                    contentDescription = context.getString(R.string.home_loading)
+                                    contentDescription = loadingDescription
                                 }
                             )
                         }

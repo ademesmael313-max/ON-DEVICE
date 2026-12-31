@@ -68,13 +68,15 @@ fun PaywallScreen(
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val proActiveMessage = stringResource(R.string.paywall_active_message)
+    val errorMessage = stringResource(R.string.paywall_error_message)
     var showPendingDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(state) {
         when {
             state.isPro -> {
                 snackbarHostState.showSnackbar(
-                    context.getString(R.string.paywall_active_message)
+                    proActiveMessage
                 )
                 onBack()
             }
@@ -83,7 +85,7 @@ fun PaywallScreen(
             }
             state.errorMessage != null -> {
                 snackbarHostState.showSnackbar(
-                    context.getString(R.string.paywall_error_message)
+                    errorMessage
                 )
                 viewModel.clearError()
             }
