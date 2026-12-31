@@ -85,8 +85,10 @@ class ScanScheduler @Inject constructor(
             ComponentName(context, MediaScanJobService::class.java)
         )
             .addTriggerContentUri(
-                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-                JobInfo.TRIGGER_CONTENT_URI_FLAG_NOTIFY_FOR_DESCENDANTS
+                JobInfo.TriggerContentUri(
+                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                    JobInfo.TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS
+                )
             )
             .setPersisted(true)
             .build()

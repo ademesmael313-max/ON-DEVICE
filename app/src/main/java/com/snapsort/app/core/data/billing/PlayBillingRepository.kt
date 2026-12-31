@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
+import com.android.billingclient.api.BillingClientStateListener
 import com.android.billingclient.api.BillingFlowParams
 import com.android.billingclient.api.BillingResult
 import com.android.billingclient.api.PendingPurchasesParams
@@ -148,7 +149,7 @@ class PlayBillingRepository @Inject constructor(
             onConnected()
             return
         }
-        billingClient.startConnection(object : BillingClient.BillingClientStateListener {
+        billingClient.startConnection(object : BillingClientStateListener {
             override fun onBillingServiceDisconnected() {
                 _state.update {
                     it.copy(isBillingAvailable = false, isLoading = false)
@@ -179,12 +180,12 @@ class PlayBillingRepository @Inject constructor(
 
     private fun queryProductDetails() {
         if (!billingClient.isReady) return
-        val query = QueryProductDetailsParams.ProductDetailsQuery.newBuilder()
+        val query = QueryProductDetailsParams.Product.newBuilder()
             .setProductId(PRODUCT_ID)
             .setProductType(BillingClient.ProductType.SUBS)
             .build()
         val params = QueryProductDetailsParams.newBuilder()
-            .setProductDetailsQueryList(listOf(query))
+            .setProductList(listOf(query))
             .build()
         billingClient.queryProductDetailsAsync(params) { result, queryResult ->
             if (result.responseCode == BillingClient.BillingResponseCode.OK) {

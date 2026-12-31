@@ -389,7 +389,7 @@ private fun DetailPage(
     if (isInitialPage && sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
             heroModifier = heroModifier.sharedElement(
-                state = rememberSharedContentState(
+                sharedContentState = rememberSharedContentState(
                     key = screenshotSharedElementKey(screenshotId)
                 ),
                 animatedVisibilityScope = animatedVisibilityScope

@@ -143,9 +143,10 @@ fun PaywallScreen(
             ProFeatureRow(text = stringResource(R.string.pro_feature_pdf))
 
             Spacer(modifier = Modifier.height(Spacing.Xxl))
-            if (state.monthlyPrice != null) {
+            val monthlyPrice = state.monthlyPrice
+            if (monthlyPrice != null) {
                 Text(
-                    text = stringResource(R.string.paywall_price, state.monthlyPrice),
+                    text = stringResource(R.string.paywall_price, monthlyPrice),
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center
                 )
@@ -170,9 +171,7 @@ fun PaywallScreen(
                             viewModel.purchase(activity)
                         }
                     },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .pressScale(),
+                    modifier = Modifier.fillMaxWidth(),
                     enabled = state.monthlyPrice != null && state.isBillingAvailable
                 )
                 Spacer(modifier = Modifier.height(Spacing.Sm))
