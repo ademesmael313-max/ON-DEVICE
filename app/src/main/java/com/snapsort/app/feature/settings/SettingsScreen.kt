@@ -45,7 +45,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.snapsort.app.core.ui.components.bottomBarHideNestedScroll
 import com.snapsort.app.BuildConfig
 import com.snapsort.app.R
 import com.snapsort.app.domain.model.ReducedMotionMode
@@ -84,7 +83,6 @@ fun SettingsScreen(
     ) { padding ->
         Column(
             modifier = Modifier
-                .bottomBarHideNestedScroll()
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())

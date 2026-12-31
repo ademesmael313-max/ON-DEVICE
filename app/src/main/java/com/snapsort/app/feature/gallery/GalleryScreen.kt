@@ -232,9 +232,9 @@ fun GalleryScreen() {
                 BottomBar(
                     destinations = listOf(
                         BottomBarDestination(
-                            label = stringResource(R.string.nav_photos),
+                            label = stringResource(R.string.nav_home),
                             contentDescription = stringResource(
-                                R.string.nav_photos_content_description
+                                R.string.nav_home_content_description
                             ),
                             icon = Icons.Filled.Home,
                             selected = true,
@@ -250,18 +250,18 @@ fun GalleryScreen() {
                             onClick = {}
                         ),
                         BottomBarDestination(
-                            label = stringResource(R.string.nav_albums),
+                            label = stringResource(R.string.nav_folders),
                             contentDescription = stringResource(
-                                R.string.nav_albums_content_description
+                                R.string.nav_folders_content_description
                             ),
                             icon = Icons.Filled.Folder,
                             selected = false,
                             onClick = {}
                         ),
                         BottomBarDestination(
-                            label = stringResource(R.string.nav_library),
+                            label = stringResource(R.string.nav_settings),
                             contentDescription = stringResource(
-                                R.string.nav_library_content_description
+                                R.string.nav_settings_content_description
                             ),
                             icon = Icons.Filled.Settings,
                             selected = false,

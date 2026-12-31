@@ -7,6 +7,11 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -30,10 +35,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,7 +56,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -75,7 +83,6 @@ import com.snapsort.app.core.ui.components.screenshotSharedElementKey
 import com.snapsort.app.core.ui.theme.Spacing
 import com.snapsort.app.domain.model.Screenshot
 import com.snapsort.app.domain.model.ScreenshotSort
-import com.snapsort.app.navigation.FolderSelectionState
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -105,9 +112,6 @@ fun FolderDetailScreen(
     onOpenDetail: (Long, List<Long>) -> Unit,
     sharedTransitionScope: androidx.compose.animation.SharedTransitionScope? = null,
     animatedVisibilityScope: androidx.compose.animation.AnimatedVisibilityScope? = null,
-    // When provided, the selection is mirrored to the host floating
-    // bar, which morphs into the action toolbar (see SnapSortNavHost).
-    selectionState: FolderSelectionState? = null,
     viewModel: FolderDetailViewModel = hiltViewModel()
 ) {
     val folder by viewModel.folder.collectAsStateWithLifecycle()
@@ -139,36 +143,6 @@ fun FolderDetailScreen(
         if (snapshotItems.isNotEmpty()) {
             pagingItems[snapshotItems.lastIndex]
         }
-    }
-
-    // Publish the selection to the host floating bar, which morphs
-    // into the action toolbar while selecting (see SnapSortNavHost).
-    // Lambdas live here because share needs the paging snapshot and
-    // delete needs the local confirmation dialog state.
-    LaunchedEffect(selectedIds) {
-        val state = selectionState ?: return@LaunchedEffect
-        if (selectedIds.isEmpty()) {
-            state.clear()
-        } else {
-            state.update(
-                count = selectedIds.size,
-                onFavorite = viewModel::toggleFavoriteSelected,
-                onShare = {
-                    shareScreenshots(
-                        context = context,
-                        uris = pagingItems.itemSnapshotList.items
-                            .filter { it.id in selectedIds }
-                            .map { Uri.parse(it.contentUri) }
-                    )
-                },
-                onArchive = viewModel::archiveSelected,
-                onDelete = { showDeleteConfirm = true },
-                onClear = viewModel::clearSelection
-            )
-        }
-    }
-    DisposableEffect(selectionState) {
-        onDispose { selectionState?.clear() }
     }
 
     Scaffold(
@@ -423,6 +397,57 @@ fun FolderDetailScreen(
                 }
             }
 
+            // Animated multi-select action bar.
+            AnimatedVisibility(
+                visible = selecting,
+                enter = fadeIn() + slideInVertically { it },
+                exit = fadeOut() + slideOutVertically { it },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(Spacing.Screen)
+            ) {
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    tonalElevation = Spacing.Sm,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(vertical = Spacing.Xs)
+                    ) {
+                        SelectionAction(
+                            icon = Icons.Filled.Favorite,
+                            label = stringResource(R.string.folder_action_favorite),
+                            onClick = viewModel::toggleFavoriteSelected
+                        )
+                        SelectionAction(
+                            icon = Icons.Filled.Share,
+                            label = stringResource(R.string.folder_action_share),
+                            onClick = {
+                                shareScreenshots(
+                                    context = context,
+                                    uris = snapshotItems
+                                        .filter { it.id in selectedIds }
+                                        .map { Uri.parse(it.contentUri) }
+                                )
+                            }
+                        )
+                        SelectionAction(
+                            icon = Icons.Filled.Archive,
+                            label = stringResource(R.string.folder_action_archive),
+                            onClick = viewModel::archiveSelected
+                        )
+                        SelectionAction(
+                            icon = Icons.Filled.Delete,
+                            label = stringResource(R.string.folder_action_delete),
+                            onClick = { showDeleteConfirm = true }
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -527,6 +552,28 @@ private fun SortChip(
     )
 }
 
+
+@Composable
+private fun SelectionAction(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .sizeIn(minWidth = 64.dp, minHeight = 48.dp)
+            .padding(horizontal = Spacing.Xs, vertical = Spacing.Sm)
+    ) {
+        Icon(imageVector = icon, contentDescription = label)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(top = Spacing.Xs)
+        )
+    }
+}
 
 private fun shareScreenshots(context: android.content.Context, uris: List<Uri>) {
     if (uris.isEmpty()) return
