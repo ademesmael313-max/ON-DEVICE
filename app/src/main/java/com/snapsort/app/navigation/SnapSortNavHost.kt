@@ -236,10 +236,7 @@ fun SnapSortNavHost(
                 }
                 composable<RulesDestination> {
                     RulesScreen(
-                        onBack = { navController.popBackStack() },
-                        onOpenPaywall = {
-                            navController.navigate(PaywallDestination)
-                        }
+                        onBack = { navController.popBackStack() }
                     )
                 }
                 composable<PaywallDestination> {

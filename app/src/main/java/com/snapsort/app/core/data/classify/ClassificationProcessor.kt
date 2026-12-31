@@ -5,10 +5,13 @@ import com.snapsort.app.core.data.local.BuiltInFolders
 import com.snapsort.app.core.data.local.dao.ExtractedFieldDao
 import com.snapsort.app.core.data.local.dao.FolderDao
 import com.snapsort.app.core.data.local.dao.ScreenshotDao
+import com.snapsort.app.core.data.rules.RuleApplicationService
 import com.snapsort.app.core.data.local.entity.toDomain
 import com.snapsort.app.core.data.local.entity.toEntity
 import com.snapsort.app.domain.classify.FieldExtractor
+import com.snapsort.app.domain.classify.RuleEngine
 import com.snapsort.app.domain.classify.ScreenshotClassifier
+import com.snapsort.app.domain.model.ExtractedFieldType
 import com.snapsort.app.domain.model.Screenshot
 import com.snapsort.app.domain.repository.ScreenshotRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -36,6 +39,10 @@ private val classificationMutex = Mutex()
  *   are skipped entirely — automatic classification never
  *   overwrites them, and rescans don't touch existing rows at
  *   all (the gallery scanner only inserts new media ids).
+ * - **User rules next.** Enabled auto-sort rules evaluate before
+ *   the built-in classifier (first folder rule wins; tag and
+ *   favorite actions from every match apply). The classifier
+ *   only files screenshots no folder rule claimed.
  * - **Low confidence -> Needs review.** The classifier's null
  *   verdict files the screenshot in the virtual Needs review
  *   folder with `isNeedsReview = 1`, never a guessed category.
@@ -49,6 +56,7 @@ class ClassificationProcessor @Inject constructor(
     private val screenshotRepository: ScreenshotRepository,
     private val extractedFieldDao: ExtractedFieldDao,
     private val folderDao: FolderDao,
+    private val ruleApplicationService: RuleApplicationService,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
 
@@ -69,24 +77,53 @@ class ClassificationProcessor @Inject constructor(
             } else {
                 ensureBuiltIns()
 
-                val result = classifier.classify(ocrText)
-                val folderId = result.category?.let { category ->
-                    BuiltInFolders.folderIdForCategory(category)
-                } ?: BuiltInFolders.NEEDS_REVIEW_ID
-
-                screenshotRepository.applyClassification(
-                    id = screenshot.id,
-                    category = result.category,
-                    folderId = folderId,
-                    confidence = result.confidence,
-                    needsReview = result.needsReview
-                )
-
                 val fields = extractor.extract(ocrText)
                     .map { field -> field.copy(id = 0L, screenshotId = screenshot.id) }
+                val amounts = fields
+                    .filter { it.type == ExtractedFieldType.AMOUNT }
+                    .mapNotNull { RuleEngine.parseAmount(it.value) }
+
+                // User rules run before the built-in classifier; a
+                // folder rule, when one fires, replaces the guess.
+                val outcome = ruleApplicationService.evaluateEnabled(ocrText, amounts)
+                if (outcome.hasFolderOutcome) {
+                    val resolvedFolderId = outcome.folderId
+                        ?: outcome.category?.let { category ->
+                            BuiltInFolders.folderIdForCategory(category)
+                        }
+                    screenshotRepository.applyClassification(
+                        id = screenshot.id,
+                        category = outcome.category,
+                        folderId = resolvedFolderId,
+                        confidence = 1f,
+                        needsReview = false
+                    )
+                } else {
+                    val result = classifier.classify(ocrText)
+                    val folderId = result.category?.let { category ->
+                        BuiltInFolders.folderIdForCategory(category)
+                    } ?: BuiltInFolders.NEEDS_REVIEW_ID
+
+                    screenshotRepository.applyClassification(
+                        id = screenshot.id,
+                        category = result.category,
+                        folderId = folderId,
+                        confidence = result.confidence,
+                        needsReview = result.needsReview
+                    )
+                }
+
                 extractedFieldDao.deleteForScreenshot(screenshot.id)
                 if (fields.isNotEmpty()) {
                     extractedFieldDao.insertAll(fields.map { it.toEntity() })
+                }
+
+                // Additive outcomes apply regardless of who filed.
+                outcome.tagNames.forEach { tagName ->
+                    ruleApplicationService.attachTagByName(screenshot.id, tagName)
+                }
+                if (outcome.favorite) {
+                    screenshotRepository.setFavorite(screenshot.id, true)
                 }
                 true
             }

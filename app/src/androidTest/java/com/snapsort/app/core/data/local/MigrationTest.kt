@@ -10,6 +10,7 @@ import com.snapsort.app.core.data.local.migrations.MIGRATION_2_3
 import com.snapsort.app.core.data.local.migrations.MIGRATION_3_4
 import com.snapsort.app.core.data.local.migrations.MIGRATION_4_5
 import com.snapsort.app.core.data.local.migrations.MIGRATION_5_6
+import com.snapsort.app.core.data.local.migrations.MIGRATION_6_7
 import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
 import org.junit.Rule
@@ -308,6 +309,54 @@ class MigrationTest {
         ).use { cursor ->
             assertEquals(true, cursor.moveToFirst())
             assertEquals(424242L, cursor.getLong(0))
+        }
+        db.close()
+    }
+
+    @Test
+    fun migrate6To7ExtendsRulesWithDefaults() {
+        var db: SupportSQLiteDatabase = helper.createDatabase("migration-test-67.db", 6)
+        // Existing v6 keyword rule.
+        db.execSQL(
+            "INSERT INTO rules (name, keyword, folderId, category, isEnabled, " +
+                "sortOrder, createdAtMillis) VALUES " +
+                "('Coffee', 'coffee', 1, 'RECEIPT', 1, 0, 1700000000000)"
+        )
+        db.close()
+
+        db = helper.runMigrationsAndValidate("migration-test-67.db", 7, true, MIGRATION_6_7)
+
+        // Old row gains the Phase 6 defaults: TEXT_CONTAINS / MOVE_TO_FOLDER.
+        db.query(
+            "SELECT keyword, folderId, conditionType, amountThreshold, " +
+                "actionType, tagName FROM rules WHERE name = 'Coffee'"
+        ).use { cursor ->
+            assertEquals(true, cursor.moveToFirst())
+            assertEquals("coffee", cursor.getString(0))
+            assertEquals(1L, cursor.getLong(1))
+            assertEquals("TEXT_CONTAINS", cursor.getString(2))
+            assertEquals(true, cursor.isNull(3))
+            assertEquals("MOVE_TO_FOLDER", cursor.getString(4))
+            assertEquals(true, cursor.isNull(5))
+        }
+
+        // The new columns accept Phase 6 shapes.
+        db.execSQL(
+            "INSERT INTO rules (name, keyword, folderId, category, isEnabled, " +
+                "sortOrder, createdAtMillis, conditionType, amountThreshold, " +
+                "actionType, tagName) VALUES " +
+                "('Big spend', '', NULL, NULL, 1, 1, 1700000000001, " +
+                "'AMOUNT_ABOVE', 5000.0, 'ADD_TAG', 'Weekend')"
+        )
+        db.query(
+            "SELECT conditionType, amountThreshold, actionType, tagName " +
+                "FROM rules WHERE name = 'Big spend'"
+        ).use { cursor ->
+            assertEquals(true, cursor.moveToFirst())
+            assertEquals("AMOUNT_ABOVE", cursor.getString(0))
+            assertEquals(5000.0, cursor.getDouble(1), 0.001)
+            assertEquals("ADD_TAG", cursor.getString(2))
+            assertEquals("Weekend", cursor.getString(3))
         }
         db.close()
     }

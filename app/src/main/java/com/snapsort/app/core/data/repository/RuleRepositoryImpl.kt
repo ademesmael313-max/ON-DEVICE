@@ -43,4 +43,10 @@ class RuleRepositoryImpl(
     override suspend fun setEnabled(id: Long, isEnabled: Boolean) {
         withContext(ioDispatcher) { ruleDao.setEnabled(id, isEnabled) }
     }
+
+    override suspend fun reorder(idsInOrder: List<Long>) {
+        withContext(ioDispatcher) {
+            idsInOrder.forEachIndexed { index, id -> ruleDao.updateSortOrder(id, index) }
+        }
+    }
 }

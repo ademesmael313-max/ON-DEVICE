@@ -246,6 +246,50 @@ interface ScreenshotDao {
             "AND isUserCorrected = 0 AND category IS NULL AND isNeedsReview = 0"
     )
     suspend fun countUnclassified(): Int
+
+    /**
+     * DONE, never user-corrected screenshots in id order — the
+     * "apply rules to existing" sweep pages through these.
+     * User-corrected rows are excluded in SQL (corrections win),
+     * and re-checked in code before any write.
+     */
+    @Query(
+        "SELECT * FROM screenshots WHERE ocrStatus = 'DONE' " +
+            "AND isUserCorrected = 0 ORDER BY id ASC LIMIT :limit OFFSET :offset"
+    )
+    suspend fun getDoneForRules(limit: Int, offset: Int): List<ScreenshotEntity>
+
+    /** Live rule-builder preview: TEXT_CONTAINS matches, newest first. */
+    @Query(
+        "SELECT * FROM screenshots WHERE ocrStatus = 'DONE' AND isUserCorrected = 0 " +
+            "AND ocrText LIKE '%' || :keyword || '%' ESCAPE '\' " +
+            "ORDER BY dateTakenMillis DESC LIMIT :limit"
+    )
+    suspend fun previewTextContains(keyword: String, limit: Int): List<ScreenshotEntity>
+
+    @Query(
+        "SELECT COUNT(*) FROM screenshots WHERE ocrStatus = 'DONE' AND isUserCorrected = 0 " +
+            "AND ocrText LIKE '%' || :keyword || '%' ESCAPE '\'"
+    )
+    suspend fun countTextContains(keyword: String): Int
+
+    /** Live rule-builder preview: AMOUNT_ABOVE matches, newest first. */
+    @Query(
+        "SELECT * FROM screenshots WHERE ocrStatus = 'DONE' AND isUserCorrected = 0 " +
+            "AND EXISTS (SELECT 1 FROM extracted_fields ef " +
+            "WHERE ef.screenshotId = screenshots.id AND ef.type = 'AMOUNT' " +
+            "AND CAST(ef.value AS REAL) > :threshold) " +
+            "ORDER BY dateTakenMillis DESC LIMIT :limit"
+    )
+    suspend fun previewAmountAbove(threshold: Double, limit: Int): List<ScreenshotEntity>
+
+    @Query(
+        "SELECT COUNT(*) FROM screenshots WHERE ocrStatus = 'DONE' AND isUserCorrected = 0 " +
+            "AND EXISTS (SELECT 1 FROM extracted_fields ef " +
+            "WHERE ef.screenshotId = screenshots.id AND ef.type = 'AMOUNT' " +
+            "AND CAST(ef.value AS REAL) > :threshold)"
+    )
+    suspend fun countAmountAbove(threshold: Double): Int
 }
 
 /** Projection pairing a row id with its MediaStore id (scan cleanup). */

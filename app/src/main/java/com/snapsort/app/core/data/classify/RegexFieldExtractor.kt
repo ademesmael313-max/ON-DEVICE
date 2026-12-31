@@ -40,6 +40,9 @@ class RegexFieldExtractor @Inject constructor() : FieldExtractor {
             val code = SYMBOL_TO_CODE[match.groupValues[1]] ?: match.groupValues[1]
             addAmount(results, match.groupValues[2], code)
         }
+        for (match in SYMBOL_AFTER_AMOUNT.findAll(text)) {
+            addAmount(results, match.groupValues[1], "ETB")
+        }
         for (match in CODE_FIRST_AMOUNT.findAll(text)) {
             addAmount(results, match.groupValues[2], normalizeCode(match.groupValues[1]))
         }
@@ -225,6 +228,13 @@ class RegexFieldExtractor @Inject constructor() : FieldExtractor {
         // "$42.50" / "€ 10" / "ብር 5000" / "$1,200"
         val SYMBOL_AMOUNT = Regex(
             "([$€£¥]|ብር)\\s?($AMOUNT_NUMBER)"
+        )
+        // "5000 ብር" written with the Ethiopic word for birr:
+        // a trailing \b cannot be used here because Java regex word
+        // boundaries are ASCII-only by default, so Ethiopic letters
+        // count as non-word characters and \b never fires after them.
+        val SYMBOL_AFTER_AMOUNT = Regex(
+            "($AMOUNT_NUMBER)\\s?(ብር)"
         )
         // "ETB 5,000.00" / "USD 42" / "ETB 5000"
         val CODE_FIRST_AMOUNT = Regex(

@@ -16,6 +16,7 @@ import com.snapsort.app.core.data.local.migrations.MIGRATION_2_3
 import com.snapsort.app.core.data.local.migrations.MIGRATION_3_4
 import com.snapsort.app.core.data.local.migrations.MIGRATION_4_5
 import com.snapsort.app.core.data.local.migrations.MIGRATION_5_6
+import com.snapsort.app.core.data.local.migrations.MIGRATION_6_7
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -35,7 +36,7 @@ object DatabaseModule {
             context,
             SnapSortDatabase::class.java,
             SnapSortDatabase.DATABASE_NAME
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
             .build()
     }
 
