@@ -63,7 +63,7 @@ jobs:
       - name: Report build failure
         if: failure()
         run: |
-          echo "::error title=Gradle build failed::$(grep -A2 -E '\[ksp\]|What went wrong|Caused by|error:|Execution failed|requires libraries|issues were found|KspAAWorker|Internal compiler' "$RUNNER_TEMP/build.log" 2>/dev/null | head -150 | tr '\n' ' ' | sed 's/%/%25/g')"
+          echo "::error title=Gradle build failed::$(grep -E '^e: |What went wrong|Caused by|Execution failed|requires libraries|issues were found' "$RUNNER_TEMP/build.log" 2>/dev/null | head -60 | tr '\n' ' ' | sed 's/%/%25/g')"
 
       - name: Unit tests
         id: unit-tests
@@ -145,7 +145,7 @@ jobs:
       - name: Report assemble failure
         if: failure() && steps.assemble.conclusion == 'failure'
         run: |
-          echo "::error title=Gradle assemble failed::$(grep -A2 -E '\[ksp\]|What went wrong|Caused by|error:|Execution failed|requires libraries|issues were found|KspAAWorker|Internal compiler' "$RUNNER_TEMP/build.log" 2>/dev/null | head -150 | tr '\n' ' ' | sed 's/%/%25/g')"
+          echo "::error title=Gradle assemble failed::$(grep -E '^e: |What went wrong|Caused by|Execution failed|requires libraries|issues were found' "$RUNNER_TEMP/build.log" 2>/dev/null | head -60 | tr '\n' ' ' | sed 's/%/%25/g')"
 
       - name: Enable KVM
         run: |

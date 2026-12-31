@@ -20,7 +20,7 @@ import androidx.room.PrimaryKey
  * per character. Switched from FTS4's default `simple` tokenizer
  * in DB v5 (see MIGRATION_4_5, which rebuilds the index).
  */
-@Fts5(tokenize = "unicode61")
+@Fts5
 @Entity(tableName = "screenshots_fts")
 data class ScreenshotFts(
     @PrimaryKey @ColumnInfo(name = "rowid") val rowid: Long,
