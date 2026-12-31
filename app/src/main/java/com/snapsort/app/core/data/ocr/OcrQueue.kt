@@ -4,6 +4,7 @@ import com.snapsort.app.core.common.IoDispatcher
 import com.snapsort.app.core.data.classify.ClassificationProcessor
 import com.snapsort.app.core.data.local.dao.ScreenshotDao
 import com.snapsort.app.core.data.local.entity.toDomain
+import com.snapsort.app.core.data.preferences.UserPreferencesRepository
 import com.snapsort.app.domain.model.OcrStatus
 import com.snapsort.app.domain.model.Screenshot
 import com.snapsort.app.domain.repository.ScreenshotRepository
@@ -13,6 +14,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -46,7 +48,10 @@ data class OcrQueueResult(
  *   cleanly between batches; the next trigger resumes.
  *
  * Stale `PROCESSING` rows from a killed run are reset to `PENDING`
- * at drain start.
+ * at drain start. Rows already exhausted to `FAILED` by an older
+ * build are recovered exactly once (status/attempts reset, flag
+ * persisted) so a pipeline fix gets to retry them (see
+ * [recoverFailedOnce]).
  */
 class OcrQueue @Inject constructor(
     private val screenshotDao: ScreenshotDao,
@@ -54,11 +59,13 @@ class OcrQueue @Inject constructor(
     private val processor: OcrProcessor,
     private val constraints: ProcessingConstraints,
     private val classificationProcessor: ClassificationProcessor,
+    private val userPreferencesRepository: UserPreferencesRepository,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
 
     suspend fun processBacklog(): OcrQueueResult = withContext(ioDispatcher) {
         screenshotDao.resetProcessingToPending()
+        recoverFailedOnce()
 
         var processed = 0
         var succeeded = 0
@@ -102,6 +109,20 @@ class OcrQueue @Inject constructor(
             succeeded = succeeded,
             failed = failed
         )
+    }
+
+    /**
+     * One-time recovery: rows an older build exhausted to FAILED
+     * (e.g. every image failing the bounds-probe bug) go back to
+     * PENDING with attempts reset, exactly once. The flag is set
+     * after the reset; if the process dies in between, the next
+     * drain simply resets again (idempotent) — the reset itself
+     * is one UPDATE, so there is no half-recovered state.
+     */
+    private suspend fun recoverFailedOnce() {
+        if (userPreferencesRepository.ocrFailedRecoveryDone.first()) return
+        screenshotDao.resetFailedToPending()
+        userPreferencesRepository.setOcrFailedRecoveryDone(true)
     }
 
     /** Returns true on success. Cancellation always propagates. */

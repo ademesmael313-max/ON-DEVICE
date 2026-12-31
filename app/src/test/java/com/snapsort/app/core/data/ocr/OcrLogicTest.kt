@@ -83,13 +83,71 @@ class OcrLogicTest {
     }
 
     @Test
-    fun `sample size keeps long edge bounded`() {
-        // 4000x9000 -> sample 8 -> 500x1125, under the 2048 cap.
-        val sample = BitmapLoader.calculateSampleSize(4000, 9000, 2048)
-        assertEquals(8, sample)
-        assertTrue(maxOf(4000 / sample, 9000 / sample) <= 2048)
-        // Already small -> no sampling.
+    fun `sample size is limited by width only, never by height`() {
+        // The Phase 1 bug: limiting by the long edge shrank a
+        // 1080x9000 screenshot to ~135px wide before tiling ran.
+        // Width-limited: full width kept, height handled by strips.
+        assertEquals(1, BitmapLoader.calculateSampleSize(1080, 9000, 2048))
+        assertEquals(1, BitmapLoader.calculateSampleSize(1440, 3200, 2048))
         assertEquals(1, BitmapLoader.calculateSampleSize(1080, 2400, 4096))
+        // Wide images still downsample so decoded width <= maxWidth.
+        assertEquals(2, BitmapLoader.calculateSampleSize(4000, 9000, 2048))
+        assertEquals(4, BitmapLoader.calculateSampleSize(6000, 3000, 2048))
+        assertTrue(4000 / BitmapLoader.calculateSampleSize(4000, 9000, 2048) <= 2048)
+        assertTrue(6000 / BitmapLoader.calculateSampleSize(6000, 3000, 2048) <= 2048)
+    }
+
+    @Test
+    fun `very tall image is covered by overlapping strips`() {
+        val regions = ImageTiling.tileRegions(width = 1080, height = 9_000)
+        assertEquals(6, regions.size)
+        assertEquals(0, regions.first().y)
+        assertEquals(9_000, regions.last().y + regions.last().height)
+        assertTrue(regions.all { it.x == 0 && it.width == 1080 })
+        for (i in 0 until regions.size - 1) {
+            assertEquals(
+                ImageTiling.OVERLAP,
+                regions[i].y + regions[i].height - regions[i + 1].y
+            )
+        }
+    }
+
+    @Test
+    fun `display size swaps dimensions for quarter turns`() {
+        assertEquals(1080 to 9000, ImageTiling.displaySize(1080, 9000, 0))
+        assertEquals(1080 to 9000, ImageTiling.displaySize(9000, 1080, 90))
+        assertEquals(1080 to 1920, ImageTiling.displaySize(1080, 1920, 180))
+        assertEquals(1080 to 9000, ImageTiling.displaySize(9000, 1080, 270))
+    }
+
+    @Test
+    fun `toStoredRect maps display strips back to stored pixels`() {
+        // Upright: identity.
+        assertEquals(
+            TileRegion(0, 1000, 1080, 1800),
+            ImageTiling.toStoredRect(TileRegion(0, 1000, 1080, 1800), 1080, 9000, 0)
+        )
+        // Stored landscape rotated 90 CW to display: a display strip
+        // near the bottom reads from the stored right edge.
+        assertEquals(
+            TileRegion(8000, 0, 1000, 1080),
+            ImageTiling.toStoredRect(TileRegion(0, 8000, 1080, 1000), 9000, 1080, 90)
+        )
+        // 270 CW: display top strip reads from the stored right edge.
+        assertEquals(
+            TileRegion(7200, 0, 1800, 1080),
+            ImageTiling.toStoredRect(TileRegion(0, 0, 1080, 1800), 9000, 1080, 270)
+        )
+        // 180: mirrored both axes.
+        assertEquals(
+            TileRegion(970, 1850, 100, 50),
+            ImageTiling.toStoredRect(TileRegion(10, 20, 100, 50), 1080, 1920, 180)
+        )
+        // Out-of-bounds display rects are clamped to stored bounds.
+        assertEquals(
+            TileRegion(0, 8950, 1080, 50),
+            ImageTiling.toStoredRect(TileRegion(0, 8950, 1080, 100), 1080, 9000, 0)
+        )
     }
 
     @Test
