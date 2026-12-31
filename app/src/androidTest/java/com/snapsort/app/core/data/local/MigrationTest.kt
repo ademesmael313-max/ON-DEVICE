@@ -7,6 +7,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.snapsort.app.core.data.local.migrations.MIGRATION_1_2
 import com.snapsort.app.core.data.local.migrations.MIGRATION_2_3
 import com.snapsort.app.core.data.local.migrations.MIGRATION_3_4
+import com.snapsort.app.core.data.local.migrations.MIGRATION_4_5
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -142,6 +143,55 @@ class MigrationTest {
                 "blockIndex, lineIndex) VALUES " +
                 "(1, 'Hello OCR', 10, 20, 300, 60, 0, 0)"
         )
+        db.close()
+    }
+
+    @Test
+    fun migrate4To5RebuildsFtsIndexWithUnicode61() {
+        var db: SupportSQLiteDatabase = helper.createDatabase("migration-test-45.db", 4)
+        db.execSQL(
+            "INSERT INTO screenshots (" +
+                "mediaStoreId, contentUri, displayName, dateTakenMillis, " +
+                "dateAddedMillis, width, height, fileSizeBytes, ocrStatus, ocrText, " +
+                "ocrLanguage, category, folderId, isFavorite, isArchived, " +
+                "scannedAtMillis, ocrAttempts, categoryConfidence, isNeedsReview, " +
+                "isUserCorrected) VALUES (" +
+                "8001, 'content://media/8001', 'Screenshot_8001.png', " +
+                "1700000000000, 1700000000000, 1080, 2400, 999, 'DONE', 'Café receipt', " +
+                "'fr', 'RECEIPT', 1, 0, 0, 1700000001000, 1, 0.9, 0, 0)"
+        )
+        // FTS4 row as of v4 (rowid = screenshot id 1).
+        db.execSQL(
+            "INSERT INTO screenshots_fts (rowid, ocrText, tagsText, folderName) " +
+                "VALUES (1, 'Café receipt', 'urgent', 'Receipts')"
+        )
+        db.close()
+
+        db = helper.runMigrationsAndValidate("migration-test-45.db", 5, true, MIGRATION_4_5)
+
+        // Screenshot row preserved.
+        db.query(
+            "SELECT ocrText FROM screenshots WHERE mediaStoreId = 8001"
+        ).use { cursor ->
+            assertEquals(true, cursor.moveToFirst())
+            assertEquals("Café receipt", cursor.getString(0))
+        }
+
+        // Index rebuilt under unicode61: diacritic-insensitive
+        // prefix match (impossible under the old simple tokenizer)
+        // and the migrated tag text still searchable.
+        db.query(
+            "SELECT COUNT(*) FROM screenshots_fts WHERE screenshots_fts MATCH 'cafe*'"
+        ).use { cursor ->
+            assertEquals(true, cursor.moveToFirst())
+            assertEquals(1, cursor.getInt(0))
+        }
+        db.query(
+            "SELECT COUNT(*) FROM screenshots_fts WHERE screenshots_fts MATCH 'urgent*'"
+        ).use { cursor ->
+            assertEquals(true, cursor.moveToFirst())
+            assertEquals(1, cursor.getInt(0))
+        }
         db.close()
     }
 }

@@ -28,6 +28,10 @@ interface TagDao {
     @Query("SELECT * FROM tags t INNER JOIN screenshot_tags st ON st.tagId = t.id WHERE st.screenshotId = :screenshotId ORDER BY t.name ASC")
     suspend fun getTagsForScreenshot(screenshotId: Long): List<TagEntity>
 
+    /** Screenshots carrying [tagId] — used to refresh their FTS rows when the tag is deleted. */
+    @Query("SELECT screenshotId FROM screenshot_tags WHERE tagId = :tagId")
+    suspend fun getScreenshotIdsForTag(tagId: Long): List<Long>
+
     @Delete
     suspend fun delete(entity: TagEntity)
 
@@ -39,4 +43,8 @@ interface TagDao {
 
     @Query("DELETE FROM screenshot_tags WHERE screenshotId = :screenshotId")
     suspend fun deleteTagsForScreenshot(screenshotId: Long)
+
+    /** Removes every link for [tagId] (no FK cascade exists on the join table). */
+    @Query("DELETE FROM screenshot_tags WHERE tagId = :tagId")
+    suspend fun deleteLinksForTag(tagId: Long)
 }

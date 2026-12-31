@@ -15,6 +15,7 @@ import com.snapsort.app.core.data.local.entity.OcrLineEntity
 import com.snapsort.app.core.data.local.migrations.MIGRATION_1_2
 import com.snapsort.app.core.data.local.migrations.MIGRATION_2_3
 import com.snapsort.app.core.data.local.migrations.MIGRATION_3_4
+import com.snapsort.app.core.data.local.migrations.MIGRATION_4_5
 import com.snapsort.app.domain.model.ScreenshotCategory
 import com.snapsort.app.core.data.local.entity.FolderEntity
 import com.snapsort.app.core.data.local.entity.ScreenshotEntity
@@ -25,15 +26,17 @@ import com.snapsort.app.core.data.local.entity.ScreenshotTag
 import com.snapsort.app.core.data.local.entity.TagEntity
 
 /**
- * App database, version 4.
+ * App database, version 5.
  *
- * v1: screenshots/folders/tags + FTS4 search table.
+ * v1: screenshots/folders/tags + FTS search table.
  * v2 (Phase 3): `ocrStatus` + `category` on screenshots, new
  * `rules` and `extracted_fields` tables (see `MIGRATION_1_2`).
  * v3 (Phase 5): `ocrAttempts` retry counter + `ocr_lines` table
  * for bounding boxes (see `MIGRATION_2_3`).
  * v4 (Phase 6): classification confidence / needs-review /
  * user-corrected flags (see `MIGRATION_3_4`).
+ * v5 (Phase 3 search): FTS4/simple rebuilt as FTS5/unicode61
+ * (see `MIGRATION_4_5`).
  * Schemas are exported to `app/schemas/` and covered by
  * migration tests; never use destructive fallback.
  */
@@ -48,7 +51,7 @@ import com.snapsort.app.core.data.local.entity.TagEntity
         ExtractedFieldEntity::class,
         OcrLineEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class SnapSortDatabase : RoomDatabase() {
@@ -66,7 +69,7 @@ abstract class SnapSortDatabase : RoomDatabase() {
 
         fun create(context: Context): SnapSortDatabase =
             Room.databaseBuilder(context, SnapSortDatabase::class.java, DATABASE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
     }
 }

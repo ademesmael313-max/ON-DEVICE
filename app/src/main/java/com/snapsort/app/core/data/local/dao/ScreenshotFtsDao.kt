@@ -49,10 +49,10 @@ interface ScreenshotFtsDao {
     fun pagingSearch(ftsQuery: String): PagingSource<Int, ScreenshotEntity>
 
     /**
-     * Paged FTS search with filters (category / needs-review, date
-     * range, tag, has-amount). [ScreenshotSearchRow.snippet] comes
-     * from FTS4 `snippet()` over the OCR text column (index 0),
-     * with `[`/`]` markers for UI highlighting.
+ * Paged FTS search with filters (category / needs-review, date
+ * range, tag, has-amount). [ScreenshotSearchRow.snippet] comes
+ * from FTS5 `snippet()` over the OCR text column (index 0),
+ * with `[`/`]` markers for UI highlighting.
      */
     @Query(
         "SELECT s.*, snippet(screenshots_fts, '[', ']', '...', 0, 12) AS snippet " +
@@ -112,21 +112,22 @@ data class ScreenshotSearchRow(
 )
 
 /**
- * Builds a safe FTS4 MATCH expression from raw user input.
+ * Builds a safe FTS5 MATCH expression from raw user input.
  * Keeps letters, digits, and spaces; drops FTS operators
- * (" * : ^ etc.); wraps each token as a prefix query.
- * Returns null when there is nothing searchable.
+ * (" * : ^ etc.); emits each token as a bare prefix term
+ * (`coff*`) joined by AND. Bare terms matter: a quoted
+ * `"coff"*` is a phrase prefix and does NOT match the token
+ * "coffee", while `coff*` does. Tokens without any letter or
+ * digit (pure punctuation/symbols) are dropped — they tokenize
+ * to nothing under unicode61 and would produce an invalid
+ * MATCH. Returns null when there is nothing searchable.
  */
 fun buildFtsQuery(raw: String): String? {
     val tokens = raw
         .replace(Regex("[\"*:^()\\-\\+@]"), " ")
         .split(Regex("\\s+"))
         .map { it.trim() }
-        .filter { it.isNotEmpty() }
-        .map { token ->
-            // Quote the token so it is treated as a literal phrase fragment.
-            "\"" + token.replace("\"", "") + "\"*"
-        }
+        .filter { token -> token.isNotEmpty() && token.any { it.isLetterOrDigit() } }
     if (tokens.isEmpty()) return null
-    return tokens.joinToString(separator = " ")
+    return tokens.joinToString(separator = " AND ") { "$it*" }
 }

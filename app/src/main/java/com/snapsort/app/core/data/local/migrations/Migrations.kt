@@ -149,6 +149,53 @@ val MIGRATION_2_3: Migration = object : Migration(2, 3) {
 
 
 /**
+ * v4 -> v5 (Phase 3 search): rebuild the FTS index.
+ * - `screenshots_fts` switches from FTS4 (default `simple`
+ *   tokenizer) to FTS5 with `unicode61`: unicode letters stay
+ *   together, punctuation separates tokens, matching is
+ *   case-insensitive and diacritic-insensitive, so non-English
+ *   text and accented words search correctly. Existing rows are
+ *   copied through a plain backup table (the FTS tables
+ *   themselves are dropped/recreated, rowids preserved), and the
+ *   CREATE statement matches what Room generates from the
+ *   `@Fts5(tokenize = "unicode61")` entity so schema validation
+ *   passes. `snippet()`/`MATCH` syntax used by the DAOs is
+ *   compatible with FTS5.
+ */
+val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `screenshots_fts_backup` (
+                `rowid` INTEGER PRIMARY KEY NOT NULL,
+                `ocrText` TEXT NOT NULL,
+                `tagsText` TEXT NOT NULL,
+                `folderName` TEXT NOT NULL
+            )
+            """.trimIndent()
+        )
+        db.execSQL(
+            """
+            INSERT INTO `screenshots_fts_backup` (`rowid`, `ocrText`, `tagsText`, `folderName`)
+            SELECT `rowid`, `ocrText`, `tagsText`, `folderName` FROM `screenshots_fts`
+            """.trimIndent()
+        )
+        db.execSQL("DROP TABLE `screenshots_fts`")
+        db.execSQL(
+            "CREATE VIRTUAL TABLE IF NOT EXISTS `screenshots_fts` " +
+                "USING FTS5(`ocrText`, `tagsText`, `folderName`, tokenize='unicode61')"
+        )
+        db.execSQL(
+            """
+            INSERT INTO `screenshots_fts` (`rowid`, `ocrText`, `tagsText`, `folderName`)
+            SELECT `rowid`, `ocrText`, `tagsText`, `folderName` FROM `screenshots_fts_backup`
+            """.trimIndent()
+        )
+        db.execSQL("DROP TABLE `screenshots_fts_backup`")
+    }
+}
+
+/**
  * v3 -> v4 (Phase 6 classification):
  * - `screenshots`: add `categoryConfidence` (classifier verdict
  *   strength, 0 until first classified), `isNeedsReview` (filed
