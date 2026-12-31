@@ -4,9 +4,11 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // This is a com.android.test module targeting :app; the
 // androidx.baselineprofile plugin creates matching benchmark and
 // nonMinified variants in both modules (profileable, R8 off for
-// generation, debug-signed). Run benchmarks on a real device:
+// generation, debug-signed). Test sources live in src/main (a
+// com.android.test module's tests ARE its main sources) and use
+// implementation dependencies. Run benchmarks on a real device:
 //
-//   ./gradlew :benchmark:connectedBenchmarkAndroidTest
+//   ./gradlew :benchmark:connectedBenchmarkReleaseAndroidTest
 //   ./gradlew :app:generateBaselineProfile   (device required)
 //
 // Scroll benchmarks assume onboarding is complete and screenshots
@@ -45,8 +47,8 @@ kotlin {
 }
 
 dependencies {
-    testImplementation(libs.androidx.benchmark.junit4)
-    testImplementation(libs.junit)
-    testImplementation(libs.androidx.junit)
-    testImplementation(libs.androidx.uiautomator)
+    implementation(libs.androidx.benchmark.junit4)
+    implementation(libs.junit)
+    implementation(libs.androidx.junit)
+    implementation(libs.androidx.uiautomator)
 }

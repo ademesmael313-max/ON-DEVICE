@@ -26,7 +26,7 @@ images on a real phone). The scroll benchmarks assume this state.
 ## Run benchmarks (real device, API 28+)
 
 ```bash
-./gradlew :benchmark:connectedBenchmarkAndroidTest
+./gradlew :benchmark:connectedBenchmarkReleaseAndroidTest
 ```
 
 Reports land in
