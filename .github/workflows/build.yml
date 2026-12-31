@@ -199,6 +199,8 @@ jobs:
           if [ -n "$HEAD" ]; then echo "::error title=Instrumented log head::$HEAD"; fi
           TAIL=$(tail -70 instrumented.log 2>/dev/null | tr '\n' ' ' | sed 's/%/%25/g' || true)
           if [ -n "$TAIL" ]; then echo "::error title=Instrumented log tail::$TAIL"; fi
+          DUMP=$(grep -E "InitializationProvider|WorkManagerInitializer|ScanWorker_Factory|HiltWorkerFactory|androidx.startup|ProfileInstaller" instrumented.log 2>/dev/null | head -25 | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$DUMP" ]; then echo "::error title=ManifestDex::$DUMP"; fi
           INSTALLS=$(grep -E "APP_APK=|TEST_APK=|Performing|Success|Failure|INSTALL|error:" instrumented.log 2>/dev/null | head -20 | tr '\n' ' ' | sed 's/%/%25/g' || true)
           if [ -n "$INSTALLS" ]; then echo "::error title=Installs::$INSTALLS"; fi
           LOG=$(grep -A3 -E 'FAILURES|AssertionError|INSTRUMENTATION_CODE: -1|What went wrong|error:|FAILED|Exception|BUILD|Success|Failure \[|instrumentation:|FATAL|ClassNotFound' instrumented.log 2>/dev/null | tail -50 | tr '\n' ' ' | sed 's/%/%25/g' || true)
