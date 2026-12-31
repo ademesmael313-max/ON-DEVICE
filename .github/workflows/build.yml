@@ -51,8 +51,8 @@ jobs:
       - name: Build debug, release and app bundle
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :app:assembleDebug 2>&1 | tee "$RUNNER_TEMP/build.log"
-          ./gradlew --no-daemon :app:assembleRelease :app:bundleRelease 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+          ./gradlew --no-daemon --no-build-cache :app:assembleDebug 2>&1 | tee "$RUNNER_TEMP/build.log"
+          ./gradlew --no-daemon --no-build-cache :app:assembleRelease :app:bundleRelease 2>&1 | tee -a "$RUNNER_TEMP/build.log"
 
       - name: Report build failure
         if: failure()
@@ -61,7 +61,7 @@ jobs:
 
       - name: Unit tests
         id: unit-tests
-        run: ./gradlew --no-daemon :app:testDebugUnitTest 2>&1 | tee "$RUNNER_TEMP/unit.log"
+        run: ./gradlew --no-daemon --no-build-cache :app:testDebugUnitTest 2>&1 | tee "$RUNNER_TEMP/unit.log"
 
       - name: Report unit test failures
         if: always() && steps.unit-tests.conclusion == 'failure'
@@ -73,7 +73,7 @@ jobs:
 
       - name: Lint
         id: lint
-        run: ./gradlew --no-daemon :app:lintDebug 2>&1 | tee "$RUNNER_TEMP/lint.log"
+        run: ./gradlew --no-daemon --no-build-cache :app:lintDebug 2>&1 | tee "$RUNNER_TEMP/lint.log"
 
       - name: Report lint failures
         if: always() && steps.lint.conclusion == 'failure'
@@ -86,7 +86,7 @@ jobs:
 
       - name: Compile instrumented + benchmark tests
         id: compile-tests
-        run: ./gradlew --no-daemon :app:assembleDebugAndroidTest :benchmark:assemble 2>&1 | tee "$RUNNER_TEMP/compile.log"
+        run: ./gradlew --no-daemon --no-build-cache :app:assembleDebugAndroidTest :benchmark:assemble 2>&1 | tee "$RUNNER_TEMP/compile.log"
 
       - name: Report compile failure
         if: always() && steps.compile-tests.conclusion == 'failure'
@@ -134,7 +134,7 @@ jobs:
         id: assemble
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee "$RUNNER_TEMP/build.log"
+          ./gradlew --no-daemon --no-build-cache :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee "$RUNNER_TEMP/build.log"
 
       - name: Report assemble failure
         if: failure() && steps.assemble.conclusion == 'failure'
