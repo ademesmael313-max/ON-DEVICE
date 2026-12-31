@@ -17,7 +17,10 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.android.test)
     alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.benchmark)
+    // Note: the androidx.benchmark Gradle plugin is for microbenchmark
+    // library modules only — macrobenchmarks in a com.android.test
+    // module do not need it; the baselineprofile plugin above creates
+    // the matching benchmark/nonMinified variants.
     alias(libs.plugins.baselineprofile)
 }
 
