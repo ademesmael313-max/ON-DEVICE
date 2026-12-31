@@ -1,7 +1,9 @@
 plugins {
     alias(libs.plugins.android.application)
-    // Kotlin via AGP 9 built-in Kotlin (no kotlin-android plugin);
-    // KGP aligns to the kotlin-compose declaration's version (2.3.21).
+    // Classic KGP application: AGP 9 built-in Kotlin triggers a KSP
+    // type-resolution bug (MissingType on Room entities) — see
+    // android.builtInKotlin=false in gradle.properties.
+    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
