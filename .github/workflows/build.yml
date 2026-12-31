@@ -65,7 +65,7 @@ jobs:
       - name: Report build failure
         if: failure()
         run: |
-          echo "::error title=Gradle build failed::$(grep -A2 -E 'What went wrong|requires libraries|issues were found' "$RUNNER_TEMP/build.log" 2>/dev/null | head -45 | tr '\n' ' ' | sed 's/%/%25/g')"
+          echo "::error title=Gradle build failed::$(grep -A3 -E 'What went wrong|Caused by|error:|Execution failed|requires libraries|issues were found|KspAAWorker|Internal compiler' "$RUNNER_TEMP/build.log" 2>/dev/null | head -90 | tr '\n' ' ' | sed 's/%/%25/g')"
 
       - name: Unit tests
         run: ./gradlew :app:testDebugUnitTest
@@ -114,9 +114,15 @@ jobs:
 
 
       - name: Assemble app first (generates Room schemas for androidTest assets)
+        id: assemble
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug
+          ./gradlew :app:assembleDebug 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Report assemble failure
+        if: failure() && steps.assemble.conclusion == 'failure'
+        run: |
+          echo "::error title=Gradle assemble failed::$(grep -A3 -E 'What went wrong|Caused by|error:|Execution failed|requires libraries|issues were found|KspAAWorker|Internal compiler' "$RUNNER_TEMP/build.log" 2>/dev/null | head -90 | tr '\n' ' ' | sed 's/%/%25/g')"
 
       - name: Run instrumented tests on emulator
         uses: reactivecircus/android-emulator-runner@v2
