@@ -63,7 +63,6 @@ import com.snapsort.app.R
 import com.snapsort.app.core.common.MediaAccessState
 import com.snapsort.app.core.common.MediaPermission
 import com.snapsort.app.core.ui.components.AnimatedCounter
-import com.snapsort.app.core.ui.components.bottomBarHideNestedScroll
 import com.snapsort.app.core.ui.components.EmptyState
 import com.snapsort.app.core.ui.components.FolderCard
 import com.snapsort.app.core.ui.components.MediaAccessBanner
@@ -165,7 +164,6 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
             horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
             modifier = Modifier
-                .bottomBarHideNestedScroll()
                 .fillMaxSize()
                 .padding(padding)
         ) {

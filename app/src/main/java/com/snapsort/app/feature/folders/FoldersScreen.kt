@@ -36,7 +36,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.snapsort.app.R
 import com.snapsort.app.core.ui.components.EmptyState
-import com.snapsort.app.core.ui.components.bottomBarHideNestedScroll
 import com.snapsort.app.core.ui.components.FolderCard
 import com.snapsort.app.core.ui.theme.CategoryColors
 import com.snapsort.app.core.ui.theme.Spacing
@@ -105,7 +104,6 @@ fun FoldersScreen(
             else -> {
                 LazyColumn(
                     modifier = Modifier
-                        .bottomBarHideNestedScroll()
                         .fillMaxSize()
                         .padding(padding),
                     contentPadding = PaddingValues(Spacing.Screen),
