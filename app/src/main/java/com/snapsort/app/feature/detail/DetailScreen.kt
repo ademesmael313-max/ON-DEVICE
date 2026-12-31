@@ -19,8 +19,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.rememberTransformableState
-import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,6 +71,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -411,6 +411,14 @@ private fun DetailPage(
  * Full-size image with pinch zoom/pan and double-tap zoom toggle.
  * Double-tap scale animates with the design-system spring, or
  * snaps instantly under reduced motion. Pan follows fingers 1:1.
+ *
+ * Gesture ownership vs. the surrounding HorizontalPager: pinch
+ * (two fingers) is always consumed here; single-finger pan is
+ * consumed only while zoomed in. At scale 1 the events are left
+ * unconsumed so the pager owns horizontal swipes between items.
+ * (The stock `transformable` modifier consumes pans even at
+ * scale 1, which starves the pager — hence the hand-rolled
+ * detector below.)
  */
 @Composable
 private fun ZoomableImage(
@@ -435,11 +443,6 @@ private fun ZoomableImage(
         label = "zoomOffset"
     )
 
-    val transformableState = rememberTransformableState { zoomChange, panChange, _ ->
-        scaleTarget = (scaleTarget * zoomChange).coerceIn(1f, 5f)
-        offsetTarget = if (scaleTarget <= 1f) Offset.Zero else offsetTarget + panChange
-    }
-
     val highlightColor = MaterialTheme.colorScheme.primary
 
     Box(
@@ -456,7 +459,62 @@ private fun ZoomableImage(
                     }
                 )
             }
-            .transformable(transformableState),
+            .pointerInput(model) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent(PointerEventPass.Initial)
+                            .changes.firstOrNull { it.changedToDown() }
+                            ?: continue
+                        var previousCentroid: Offset? = null
+                        var previousDistance: Float? = null
+                        var gestureActive = true
+                        while (gestureActive) {
+                            val event = awaitPointerEvent(PointerEventPass.Main)
+                            val changes = event.changes
+                            val pressed = changes.filter { it.pressed }
+                            if (pressed.isEmpty()) {
+                                gestureActive = false
+                                break
+                            }
+                            if (pressed.size >= 2) {
+                                // Pinch: zoom around the centroid drift.
+                                val first = pressed[0].position
+                                val second = pressed[1].position
+                                val centroid = (first + second) / 2f
+                                val distance = (first - second).getDistance()
+                                val zoomChange = previousDistance?.let { previous ->
+                                    if (previous > 0f) distance / previous else 1f
+                                } ?: 1f
+                                val panChange = previousCentroid
+                                    ?.let { centroid - it } ?: Offset.Zero
+                                scaleTarget =
+                                    (scaleTarget * zoomChange).coerceIn(1f, 5f)
+                                offsetTarget = if (scaleTarget <= 1f) {
+                                    Offset.Zero
+                                } else {
+                                    offsetTarget + panChange
+                                }
+                                previousCentroid = centroid
+                                previousDistance = distance
+                                changes.forEach { it.consume() }
+                            } else {
+                                // Single finger: reset pinch tracking so
+                                // a later pinch starts without a jump.
+                                previousCentroid = null
+                                previousDistance = null
+                                if (scaleTarget > 1f) {
+                                    val change = pressed[0]
+                                    offsetTarget +=
+                                        change.position - change.previousPosition
+                                    change.consume()
+                                }
+                                // At scale 1: do not consume — the
+                                // HorizontalPager owns this swipe.
+                            }
+                        }
+                    }
+                }
+            },
         contentAlignment = Alignment.Center
     ) {
         AsyncImage(

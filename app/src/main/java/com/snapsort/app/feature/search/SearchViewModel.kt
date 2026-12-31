@@ -9,6 +9,7 @@ import com.snapsort.app.domain.model.Tag
 import com.snapsort.app.domain.repository.ScreenshotRepository
 import com.snapsort.app.domain.repository.TagRepository
 import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -125,6 +126,7 @@ class SearchViewModel @Inject constructor(
                 hasAmountOnly = request.hasAmountOnly
             )
         }.catch { emit(PagingData.empty()) }
+            .cachedIn(viewModelScope)
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
