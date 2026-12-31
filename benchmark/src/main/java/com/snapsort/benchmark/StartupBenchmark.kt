@@ -11,8 +11,8 @@ import org.junit.runner.RunWith
 
 /**
  * Cold-start timings for SnapSort's MainActivity across the three
- * compilation modes. BaselineProfiles mode is the number that
- * ships, once a profile has been generated and committed.
+ * compilation modes. Partial (with baseline profile) is the
+ * number that ships, once a profile has been generated.
  */
 @RunWith(AndroidJUnit4::class)
 class StartupBenchmark {
@@ -24,7 +24,7 @@ class StartupBenchmark {
     fun startupColdNoCompilation() = benchmarkRule.measureRepeated(
         packageName = "com.snapsort.app",
         metrics = listOf(StartupTimingMetric()),
-        compilationMode = CompilationMode.None,
+        compilationMode = CompilationMode.None(),
         startupMode = StartupMode.COLD,
         iterations = 10
     ) {
@@ -45,10 +45,10 @@ class StartupBenchmark {
     }
 
     @Test
-    fun startupColdBaselineProfiles() = benchmarkRule.measureRepeated(
+    fun startupColdWithBaselineProfile() = benchmarkRule.measureRepeated(
         packageName = "com.snapsort.app",
         metrics = listOf(StartupTimingMetric()),
-        compilationMode = CompilationMode.BaselineProfiles(),
+        compilationMode = CompilationMode.Partial(),
         startupMode = StartupMode.COLD,
         iterations = 10
     ) {

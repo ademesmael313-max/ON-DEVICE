@@ -1,7 +1,6 @@
 package com.snapsort.benchmark
 
 import androidx.benchmark.macro.junit4.BaselineProfileRule
-import androidx.benchmark.macro.StartupMode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
@@ -31,13 +30,11 @@ class BaselineProfileGenerator {
     @Test
     fun generate() = rule.collect(
         packageName = "com.snapsort.app",
-        startupMode = StartupMode.COLD,
-        iterations = 15,
+        maxIterations = 15,
         stableIterations = 3
     ) {
         pressHome()
         startActivityAndWait()
-        waitForIdle()
 
         // Onboarding (fresh installs): Skip → privacy "Not now" →
         // notifications "Don't allow" → Browse lands on Home.
@@ -45,14 +42,12 @@ class BaselineProfileGenerator {
         device.clickTextIfPresent("Not now")
         device.clickTextIfPresent("Don't allow")
         device.clickTextIfPresent("Browse")
-        waitForIdle()
 
         // Visit every tab so all main surfaces compile into the profile.
         listOf("Search tab", "Folders tab", "Settings tab", "Home tab")
             .forEach { description ->
                 if (device.wait(Until.hasObject(By.desc(description)), 2_000) == true) {
                     device.findObject(By.desc(description)).click()
-                    waitForIdle()
                 }
             }
 

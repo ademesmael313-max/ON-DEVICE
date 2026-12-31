@@ -28,12 +28,11 @@ class ScrollBenchmark {
     fun scrollHomeGrid() = benchmarkRule.measureRepeated(
         packageName = "com.snapsort.app",
         metrics = listOf(FrameTimingMetric()),
-        compilationMode = CompilationMode.BaselineProfiles(),
+        compilationMode = CompilationMode.Partial(),
         iterations = 5
     ) {
         pressHome()
         startActivityAndWait()
-        waitForIdle()
         swipeUpTimes(12)
     }
 
@@ -41,16 +40,14 @@ class ScrollBenchmark {
     fun scrollFoldersList() = benchmarkRule.measureRepeated(
         packageName = "com.snapsort.app",
         metrics = listOf(FrameTimingMetric()),
-        compilationMode = CompilationMode.BaselineProfiles(),
+        compilationMode = CompilationMode.Partial(),
         iterations = 5
     ) {
         pressHome()
         startActivityAndWait()
-        waitForIdle()
         device.wait(Until.hasObject(By.desc("Folders tab")), 3_000)?.let {
             device.findObject(By.desc("Folders tab")).click()
         }
-        waitForIdle()
         swipeUpTimes(8)
         // Back to the first folder row for the next iteration.
         repeat(8) {
@@ -62,6 +59,5 @@ class ScrollBenchmark {
                 24
             )
         }
-        waitForIdle()
     }
 }
