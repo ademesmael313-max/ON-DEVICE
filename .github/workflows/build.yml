@@ -50,10 +50,12 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      - name: Set up Android SDK 36
-        uses: android-actions/setup-android@v3
-        with:
-          packages: 'platforms;android-37 build-tools;37.0.0 build-tools;35.0.0'
+      - name: Install Android SDK 37 packages
+        run: |
+          set -o pipefail
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" "build-tools;35.0.0" 2>&1 | tee "$RUNNER_TEMP/sdk.log"
+          echo "::error title=SDK packages::$(grep -iE 'failed|error:|not found|no such|unknown' "$RUNNER_TEMP/sdk.log" | head -6 | tr '\n' ' ' | sed 's/%/%25/g')"
 
       - name: Build debug, release and app bundle
         run: |
@@ -106,10 +108,12 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      - name: Set up Android SDK 36
-        uses: android-actions/setup-android@v3
-        with:
-          packages: 'platforms;android-37 build-tools;37.0.0 build-tools;35.0.0'
+      - name: Install Android SDK 37 packages
+        run: |
+          set -o pipefail
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" "build-tools;35.0.0" 2>&1 | tee "$RUNNER_TEMP/sdk.log"
+          echo "::error title=SDK packages::$(grep -iE 'failed|error:|not found|no such|unknown' "$RUNNER_TEMP/sdk.log" | head -6 | tr '\n' ' ' | sed 's/%/%25/g')"
 
       - name: Assemble app first (generates Room schemas for androidTest assets)
         run: |
