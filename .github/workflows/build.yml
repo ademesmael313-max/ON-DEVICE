@@ -50,12 +50,17 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      - name: Install Android SDK 37 packages
+      - name: Set up Android SDK 37 platform
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-37'
+
+      - name: Diagnose SDK catalog
+        if: always()
         run: |
-          set -o pipefail
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-37" "build-tools;37.0.0" "build-tools;35.0.0" 2>&1 | tee "$RUNNER_TEMP/sdk.log"
-          echo "::error title=SDK packages::$(grep -iE 'failed|error:|not found|no such|unknown' "$RUNNER_TEMP/sdk.log" | head -6 | tr '\n' ' ' | sed 's/%/%25/g')"
+          SDKMANAGER="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKMANAGER" ] || SDKMANAGER="$(find /usr/local/lib/android -name sdkmanager -type f 2>/dev/null | head -1)"
+          echo "::error title=SDK catalog::$(timeout 60 "$SDKMANAGER" --list 2>/dev/null | grep -E 'platforms;android-37|platforms;android-36|build-tools;3[567]' | head -20 | tr '\n' ' ' | sed 's/%/%25/g')"
 
       - name: Build debug, release and app bundle
         run: |
@@ -108,12 +113,17 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      - name: Install Android SDK 37 packages
+      - name: Set up Android SDK 37 platform
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-37'
+
+      - name: Diagnose SDK catalog
+        if: always()
         run: |
-          set -o pipefail
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-37" "build-tools;37.0.0" "build-tools;35.0.0" 2>&1 | tee "$RUNNER_TEMP/sdk.log"
-          echo "::error title=SDK packages::$(grep -iE 'failed|error:|not found|no such|unknown' "$RUNNER_TEMP/sdk.log" | head -6 | tr '\n' ' ' | sed 's/%/%25/g')"
+          SDKMANAGER="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKMANAGER" ] || SDKMANAGER="$(find /usr/local/lib/android -name sdkmanager -type f 2>/dev/null | head -1)"
+          echo "::error title=SDK catalog::$(timeout 60 "$SDKMANAGER" --list 2>/dev/null | grep -E 'platforms;android-37|platforms;android-36|build-tools;3[567]' | head -20 | tr '\n' ' ' | sed 's/%/%25/g')"
 
       - name: Assemble app first (generates Room schemas for androidTest assets)
         run: |
