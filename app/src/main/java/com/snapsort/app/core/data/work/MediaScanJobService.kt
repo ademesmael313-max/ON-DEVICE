@@ -9,8 +9,8 @@ import javax.inject.Inject
  * Fired by the system when MediaStore's images provider changes
  * while the app process is dead — the case the in-process
  * ContentObserver in SnapSortApp cannot cover. Armed by
- * [ScanScheduler.scheduleContentTriggerJob] (persisted across
- * reboots); content-trigger jobs are one-shot, so each firing
+ * [ScanScheduler.scheduleContentTriggerJob] (re-armed on boot
+ * by BootReceiver); content-trigger jobs are one-shot, so each firing
  * enqueues a scan and immediately re-arms the next trigger.
  * The scan itself still goes through WorkManager (unique work,
  * backoff, progress), never inline here.

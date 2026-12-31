@@ -74,8 +74,10 @@ class ScanScheduler @Inject constructor(
      * even with the app process dead (where the in-process
      * ContentObserver cannot run). Scheduling the same job id
      * replaces any pending trigger, so calling this often (app
-     * start, after each firing) is safe. Persisted across reboots
-     * via RECEIVE_BOOT_COMPLETED.
+     * start, after each firing) is safe. Content-trigger jobs
+     * cannot be persisted (JobInfo rejects the combination), so
+     * the trigger is re-armed on boot by BootReceiver via
+     * RECEIVE_BOOT_COMPLETED, and on every app start.
      */
     fun scheduleContentTriggerJob() {
         val jobScheduler =
@@ -90,7 +92,6 @@ class ScanScheduler @Inject constructor(
                     JobInfo.TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS
                 )
             )
-            .setPersisted(true)
             .build()
         runCatching { jobScheduler.schedule(info) }
     }

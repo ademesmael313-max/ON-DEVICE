@@ -42,6 +42,17 @@
                 tools:node="remove" />
         </provider>
 
+        <!-- Re-arms the MediaStore content-trigger job after reboot
+             (content-trigger jobs cannot be persisted). -->
+        <receiver
+            android:name=".core.data.work.BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Shares exported PDFs from cacheDir/exports only. -->
         <provider
             android:name="androidx.core.content.FileProvider"
