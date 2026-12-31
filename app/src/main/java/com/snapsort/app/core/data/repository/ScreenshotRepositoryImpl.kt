@@ -14,8 +14,10 @@ import com.snapsort.app.core.data.local.dao.OcrLineDao
 import com.snapsort.app.core.data.local.dao.ScreenshotDao
 import com.snapsort.app.core.data.local.dao.ScreenshotFtsDao
 import com.snapsort.app.core.data.local.dao.TagDao
+import com.snapsort.app.core.data.local.dao.RemovedMediaDao
 import com.snapsort.app.core.data.local.dao.buildFtsQuery
 import com.snapsort.app.core.data.local.entity.ScreenshotEntity
+import com.snapsort.app.core.data.local.entity.RemovedMediaEntity
 import com.snapsort.app.core.data.local.entity.ScreenshotFts
 import com.snapsort.app.core.data.local.entity.toEntity
 import com.snapsort.app.core.data.local.entity.toDomain
@@ -51,6 +53,7 @@ class ScreenshotRepositoryImpl(
     private val folderDao: FolderDao,
     private val ocrLineDao: OcrLineDao,
     private val extractedFieldDao: ExtractedFieldDao,
+    private val removedMediaDao: RemovedMediaDao,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher
 ) : ScreenshotRepository {
@@ -189,15 +192,44 @@ class ScreenshotRepositoryImpl(
         }
     }
 
-    override suspend fun delete(id: Long) {
+    override suspend fun insertNewFromScan(screenshot: Screenshot): Long =
         withContext(ioDispatcher) {
+            val entity = screenshot.toEntity()
             database.withTransaction {
-                screenshotDao.deleteById(id)
-                ftsDao.deleteByScreenshotId(id)
-                tagDao.deleteTagsForScreenshot(id)
-                ocrLineDao.deleteForScreenshot(id)
+                val rowId = screenshotDao.insertIgnore(entity)
+                if (rowId != -1L) {
+                    ftsDao.upsert(ftsRowFor(entity.copy(id = rowId)))
+                }
+                rowId
             }
         }
+
+    override suspend fun delete(id: Long) {
+        withContext(ioDispatcher) {
+            database.withTransaction { deleteRowWithDependents(id) }
+        }
+    }
+
+    override suspend fun removeFromIndex(id: Long) {
+        withContext(ioDispatcher) {
+            database.withTransaction {
+                // Remember the media id first (same transaction):
+                // rescans skip it, so the removal survives forever.
+                screenshotDao.getById(id)?.let { entity ->
+                    removedMediaDao.insert(RemovedMediaEntity(entity.mediaStoreId))
+                }
+                deleteRowWithDependents(id)
+            }
+        }
+    }
+
+    /** Row + every dependent table, inside the caller's transaction. */
+    private suspend fun deleteRowWithDependents(id: Long) {
+        screenshotDao.deleteById(id)
+        ftsDao.deleteByScreenshotId(id)
+        tagDao.deleteTagsForScreenshot(id)
+        ocrLineDao.deleteForScreenshot(id)
+        extractedFieldDao.deleteForScreenshot(id)
     }
 
     override suspend fun deleteAllData() {
@@ -208,6 +240,7 @@ class ScreenshotRepositoryImpl(
                 ocrLineDao.deleteAll()
                 extractedFieldDao.deleteAll()
                 tagDao.deleteAllLinks()
+                removedMediaDao.clearAll()
             }
         }
     }

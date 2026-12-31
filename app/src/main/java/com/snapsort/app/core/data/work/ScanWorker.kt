@@ -12,6 +12,7 @@ import com.snapsort.app.R
 import com.snapsort.app.core.common.IoDispatcher
 import com.snapsort.app.core.common.MediaAccessState
 import com.snapsort.app.core.common.MediaPermission
+import com.snapsort.app.core.data.local.dao.RemovedMediaDao
 import com.snapsort.app.core.data.local.dao.ScreenshotDao
 import com.snapsort.app.core.data.preferences.UserPreferencesRepository
 import com.snapsort.app.core.data.scanner.MediaStoreScanner
@@ -56,10 +57,20 @@ class ScanWorker @AssistedInject constructor(
     private val scanProgressRepository: ScanProgressRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val ocrScheduler: OcrScheduler,
+    private val removedMediaDao: RemovedMediaDao,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        // One scan at a time, whatever triggered it: WorkManager
+        // runs the one-time and periodic chains concurrently, and
+        // two scans interleaving here could double-insert and let
+        // one's cleanup delete rows the other just added. When the
+        // lock is held, retry shortly; the queued follow-up run
+        // (APPEND_OR_REPLACE) still scans afterwards.
+        if (!ScanLocks.tryAcquireScanLock()) {
+            return Result.retry()
+        }
         return try {
             withContext(ioDispatcher) { runScan() }
         } catch (e: CancellationException) {
@@ -77,6 +88,8 @@ class ScanWorker @AssistedInject constructor(
                 )
             }
             Result.failure()
+        } finally {
+            ScanLocks.releaseScanLock()
         }
     }
 
@@ -100,6 +113,10 @@ class ScanWorker @AssistedInject constructor(
         val existingByMediaId: Map<Long, Long> =
             screenshotDao.getIdMediaIdMappings().associate { it.mediaStoreId to it.id }
         val existingIds = existingByMediaId.keys.toMutableSet()
+        // Ids the user removed from SnapSort: skipped on every
+        // rescan (cleared only by "Delete all app data"). They stay
+        // in seenMediaStoreIds so FULL-access cleanup is unaffected.
+        val removedIds: Set<Long> = removedMediaDao.getAllIds().toSet()
         var processed = 0
         var total = 0
 
@@ -116,8 +133,12 @@ class ScanWorker @AssistedInject constructor(
         val outcome = scanner.scanImagesInFolders(folders) { batch ->
             total = maxOf(total, processed + batch.size)
             for (image in batch) {
-                if (image.mediaStoreId !in existingIds) {
-                    screenshotRepository.upsert(
+                if (image.mediaStoreId !in existingIds &&
+                    image.mediaStoreId !in removedIds
+                ) {
+                    // IGNORE insert: a duplicate media id can never
+                    // REPLACE — or orphan — an existing row.
+                    screenshotRepository.insertNewFromScan(
                         Screenshot(
                             id = 0L,
                             mediaStoreId = image.mediaStoreId,
@@ -223,5 +244,31 @@ class ScanWorker @AssistedInject constructor(
             NotificationManager::class.java
         ) ?: return
         manager.cancel(ScanScheduler.PROGRESS_NOTIFICATION_ID)
+    }
+}
+
+/**
+ * In-process guard so scan and cleanup never run twice at once,
+ * regardless of how many WorkManager chains (one-time, periodic)
+ * fire. Try-acquire + WorkManager retry instead of a coroutine
+ * mutex: a held lock must defer, not block the worker thread.
+ * Per-process, which is exactly where the duplicate-work hazard
+ * exists (two workers in one process).
+ */
+object ScanLocks {
+
+    @Volatile
+    private var scanRunning = false
+
+    fun tryAcquireScanLock(): Boolean {
+        synchronized(this) {
+            if (scanRunning) return false
+            scanRunning = true
+            return true
+        }
+    }
+
+    fun releaseScanLock() {
+        synchronized(this) { scanRunning = false }
     }
 }

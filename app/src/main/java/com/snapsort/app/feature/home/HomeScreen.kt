@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
 
 package com.snapsort.app.feature.home
+import android.Manifest
 
 import android.content.Intent
 import android.net.Uri
@@ -62,6 +63,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.snapsort.app.R
 import com.snapsort.app.core.common.MediaAccessState
 import com.snapsort.app.core.common.MediaPermission
+import com.snapsort.app.core.common.NotificationPermission
 import com.snapsort.app.core.ui.components.AnimatedCounter
 import com.snapsort.app.core.ui.components.EmptyState
 import com.snapsort.app.core.ui.components.FolderCard
@@ -128,9 +130,15 @@ fun HomeScreen(
     // the false -> true transition; the already-granted entry case
     // is covered by MainActivity's app-open check.
     var previousHasAccess by remember { mutableStateOf(hasAccess) }
+    val notificationLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { /* Declining only hides scan progress notifications. */ }
     LaunchedEffect(hasAccess) {
         if (hasAccess && !previousHasAccess) {
             viewModel.scanNow()
+            if (NotificationPermission.shouldRequest(context)) {
+                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
         }
         previousHasAccess = hasAccess
     }

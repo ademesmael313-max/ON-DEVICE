@@ -9,6 +9,7 @@ import com.snapsort.app.core.data.preferences.normalizeScreenshotFolder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import javax.inject.Inject
 
 /** One MediaStore image row, mapped for indexing (originals untouched). */
@@ -48,8 +49,12 @@ class MediaStoreScanner @Inject constructor(
 
     /**
      * Distinct folders (normalized relative paths) that look like
-     * screenshot folders. Empty when none are found or there is no
-     * photo access.
+     * screenshot folders. Empty when none are found.
+     *
+     * Throws [IOException] when the MediaStore query itself fails
+     * (null cursor / provider error): callers must abort rather
+     * than treat a failed query as "no screenshots exist" — during
+     * a scan that misreading would prune the whole index.
      */
     suspend fun discoverScreenshotFolders(): List<String> =
         withContext(ioDispatcher) {
@@ -57,13 +62,14 @@ class MediaStoreScanner @Inject constructor(
             val selection = "${folderColumn()} LIKE ?"
             val selectionArgs = arrayOf("%Screenshot%")
             val folders = linkedSetOf<String>()
-            context.contentResolver.query(
+            val cursor = context.contentResolver.query(
                 MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                 projection,
                 selection,
                 selectionArgs,
                 "${folderColumn()} ASC"
-            )?.use { cursor ->
+            ) ?: throw IOException("MediaStore folder query returned no cursor")
+            cursor.use {
                 val index = cursor.getColumnIndex(folderColumn())
                 if (index >= 0) {
                     while (cursor.moveToNext()) {
@@ -81,6 +87,11 @@ class MediaStoreScanner @Inject constructor(
      * most [batchSize] rows. Returns the total row count and the set
      * of media ids seen, which callers use for progress and for
      * deleted-file cleanup. Stops early if [onBatch] returns false.
+     *
+     * Throws [IOException] if the query fails (null cursor): the
+     * caller must abort the whole scan — an empty seen-set from a
+     * failed query would otherwise look like "every file deleted"
+     * and prune the entire index.
      */
     suspend fun scanImagesInFolders(
         folders: Set<String>,
@@ -93,13 +104,14 @@ class MediaStoreScanner @Inject constructor(
         val seenIds = mutableSetOf<Long>()
         var keepGoing = true
 
-        context.contentResolver.query(
+        val cursor = context.contentResolver.query(
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
             PROJECTION + folderColumn(),
             selection,
             args,
             "${MediaStore.Images.Media.DATE_ADDED} ASC, ${MediaStore.Images.Media._ID} ASC"
-        )?.use { cursor ->
+        ) ?: throw IOException("MediaStore image query returned no cursor")
+        cursor.use {
             total = cursor.count
             val batch = ArrayList<DiscoveredImage>(batchSize)
             while (keepGoing && cursor.moveToNext()) {

@@ -128,13 +128,28 @@ class OcrQueue @Inject constructor(
     /** Returns true on success. Cancellation always propagates. */
     private suspend fun processWithRetry(screenshot: Screenshot): Boolean {
         var attempts = screenshot.ocrAttempts
+        var claimed = false
         while (attempts < MAX_ATTEMPTS) {
             attempts++
-            screenshotRepository.setOcrStatus(
-                id = screenshot.id,
-                status = OcrStatus.PROCESSING,
-                attempts = attempts
-            )
+            if (!claimed) {
+                // Atomic claim: only the worker that flips the row
+                // PENDING/FAILED -> PROCESSING processes it. A
+                // concurrent one-time/periodic worker sees 0 rows
+                // affected and skips the row instead of duplicating
+                // OCR, extracted-field, and classification writes.
+                if (screenshotDao.claimForOcr(screenshot.id, attempts) == 0) {
+                    return false
+                }
+                claimed = true
+            } else {
+                // Retry after a transient failure: this caller
+                // already owns the row (still PROCESSING).
+                screenshotRepository.setOcrStatus(
+                    id = screenshot.id,
+                    status = OcrStatus.PROCESSING,
+                    attempts = attempts
+                )
+            }
             try {
                 val result = processor.process(screenshot)
                 screenshotRepository.saveOcrResult(

@@ -15,8 +15,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  *   Done with the recreate-table pattern (safe on the older SQLite
  *   builds shipped with minSdk 26, where RENAME COLUMN may not exist).
  * - New tables: `rules`, `extracted_fields` (+ their indexes).
- * - `screenshots_fts` is untouched: same FTS4 columns, rows keep
- *   matching by rowid = screenshot id.
+ * - `screenshots` is deduplicated by `mediaStoreId` (earliest
+ *   row wins; orphaned FTS rows for dropped duplicates are
+ *   removed) and gains the UNIQUE `mediaStoreId` index the
+ *   entity declares.
+ * - `screenshots_fts` is otherwise untouched: same FTS4 columns,
+ *   rows keep matching by rowid = screenshot id.
  */
 val MIGRATION_1_2: Migration = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -59,12 +63,21 @@ val MIGRATION_1_2: Migration = object : Migration(1, 2) {
                 `classification`, `folderId`, `isFavorite`, `isArchived`,
                 `scannedAtMillis`
             FROM `screenshots`
+            WHERE `id` IN (
+                SELECT MIN(`id`) FROM `screenshots` GROUP BY `mediaStoreId`
+            )
             """.trimIndent()
+        )
+        // Dropped duplicates keep no FTS rows (rowid = old id).
+        db.execSQL(
+            "DELETE FROM `screenshots_fts` WHERE `rowid` IN " +
+                "(SELECT `id` FROM `screenshots` WHERE `id` NOT IN " +
+                "(SELECT `id` FROM `screenshots_new`))"
         )
         db.execSQL("DROP TABLE `screenshots`")
         db.execSQL("ALTER TABLE `screenshots_new` RENAME TO `screenshots`")
         db.execSQL(
-            "CREATE INDEX IF NOT EXISTS `index_screenshots_mediaStoreId` " +
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_screenshots_mediaStoreId` " +
                 "ON `screenshots` (`mediaStoreId`)"
         )
         db.execSQL(
@@ -213,6 +226,46 @@ val MIGRATION_3_4: Migration = object : Migration(3, 4) {
         )
         db.execSQL(
             "ALTER TABLE `screenshots` ADD COLUMN `isUserCorrected` INTEGER NOT NULL DEFAULT 0"
+        )
+    }
+}
+
+/**
+ * v5 -> v6 (Phase 4 scanning/data):
+ * - `screenshots.mediaStoreId` index becomes UNIQUE, matching
+ *   the entity. MIGRATION_1_2 created it non-unique, so upgraded
+ *   databases could hold duplicate rows for one media id; those
+ *   are deduped first (earliest row wins, child rows of the
+ *   dropped duplicates removed with them) before the unique
+ *   index is created. (MIGRATION_1_2 now creates the unique
+ *   index for v1 upgrades too; this step aligns databases that
+ *   already ran the old non-unique 1_2.)
+ * - New `removed_media` table: media ids removed by the user
+ *   that rescans must skip forever.
+ */
+val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        val duplicateIds =
+            "SELECT `id` FROM `screenshots` WHERE `id` NOT IN " +
+                "(SELECT MIN(`id`) FROM `screenshots` GROUP BY `mediaStoreId`)"
+        db.execSQL("DELETE FROM `ocr_lines` WHERE `screenshotId` IN ($duplicateIds)")
+        db.execSQL("DELETE FROM `extracted_fields` WHERE `screenshotId` IN ($duplicateIds)")
+        db.execSQL("DELETE FROM `screenshot_tags` WHERE `screenshotId` IN ($duplicateIds)")
+        db.execSQL("DELETE FROM `screenshots_fts` WHERE `rowid` IN ($duplicateIds)")
+        db.execSQL("DELETE FROM `screenshots` WHERE `id` IN ($duplicateIds)")
+
+        db.execSQL("DROP INDEX IF EXISTS `index_screenshots_mediaStoreId`")
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_screenshots_mediaStoreId` " +
+                "ON `screenshots` (`mediaStoreId`)"
+        )
+
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `removed_media` (
+                `mediaStoreId` INTEGER PRIMARY KEY NOT NULL
+            )
+            """.trimIndent()
         )
     }
 }

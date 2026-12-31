@@ -12,9 +12,20 @@ import com.snapsort.app.domain.classify.ScreenshotClassifier
 import com.snapsort.app.domain.model.Screenshot
 import com.snapsort.app.domain.repository.ScreenshotRepository
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
+
+/**
+ * Process-wide classification lock. [ClassificationProcessor] is
+ * not a singleton, so the lock cannot live on an instance: the
+ * OCR queue's inline classify and the classification worker's
+ * backfill must never write the same row (verdict + extracted
+ * fields) at the same time, whichever instance handles it.
+ */
+private val classificationMutex = Mutex()
 
 /**
  * Files one screenshot into its virtual folder and refreshes its
@@ -52,29 +63,34 @@ class ClassificationProcessor @Inject constructor(
         screenshot: Screenshot,
         ocrText: String = screenshot.ocrText
     ): Boolean = withContext(ioDispatcher) {
-        if (screenshot.isUserCorrected) return@withContext false
-        ensureBuiltIns()
+        classificationMutex.withLock {
+            if (screenshot.isUserCorrected) {
+                false
+            } else {
+                ensureBuiltIns()
 
-        val result = classifier.classify(ocrText)
-        val folderId = result.category?.let { category ->
-            BuiltInFolders.folderIdForCategory(category)
-        } ?: BuiltInFolders.NEEDS_REVIEW_ID
+                val result = classifier.classify(ocrText)
+                val folderId = result.category?.let { category ->
+                    BuiltInFolders.folderIdForCategory(category)
+                } ?: BuiltInFolders.NEEDS_REVIEW_ID
 
-        screenshotRepository.applyClassification(
-            id = screenshot.id,
-            category = result.category,
-            folderId = folderId,
-            confidence = result.confidence,
-            needsReview = result.needsReview
-        )
+                screenshotRepository.applyClassification(
+                    id = screenshot.id,
+                    category = result.category,
+                    folderId = folderId,
+                    confidence = result.confidence,
+                    needsReview = result.needsReview
+                )
 
-        val fields = extractor.extract(ocrText)
-            .map { field -> field.copy(id = 0L, screenshotId = screenshot.id) }
-        extractedFieldDao.deleteForScreenshot(screenshot.id)
-        if (fields.isNotEmpty()) {
-            extractedFieldDao.insertAll(fields.map { it.toEntity() })
+                val fields = extractor.extract(ocrText)
+                    .map { field -> field.copy(id = 0L, screenshotId = screenshot.id) }
+                extractedFieldDao.deleteForScreenshot(screenshot.id)
+                if (fields.isNotEmpty()) {
+                    extractedFieldDao.insertAll(fields.map { it.toEntity() })
+                }
+                true
+            }
         }
-        true
     }
 
     /**

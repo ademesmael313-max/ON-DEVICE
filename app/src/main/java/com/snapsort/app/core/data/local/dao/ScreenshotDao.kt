@@ -22,6 +22,16 @@ interface ScreenshotDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: ScreenshotEntity): Long
 
+    /**
+     * Scan-path insert: a duplicate `mediaStoreId` (unique index)
+     * is IGNORED instead of REPLACEd — REPLACE would mint a new
+     * row id, orphaning the FTS/lines/tags rows keyed by the old
+     * one and resetting OCR state. Returns the new row id, or -1
+     * when the media id was already indexed.
+     */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIgnore(entity: ScreenshotEntity): Long
+
     @Update
     suspend fun update(entity: ScreenshotEntity)
 
@@ -155,6 +165,20 @@ interface ScreenshotDao {
 
     @Query("UPDATE screenshots SET ocrStatus = 'PENDING' WHERE ocrStatus = 'PROCESSING'")
     suspend fun resetProcessingToPending()
+
+    /**
+     * Atomic OCR claim: flips PENDING/FAILED -> PROCESSING (with
+     * the next attempt number) in one UPDATE. Returns rows
+     * affected: 1 = this caller owns the row, 0 = another worker
+     * claimed it first and this caller must skip the row. Prevents
+     * one-time and periodic OCR workers from processing the same
+     * screenshot twice concurrently.
+     */
+    @Query(
+        "UPDATE screenshots SET ocrStatus = 'PROCESSING', ocrAttempts = :attempts " +
+            "WHERE id = :id AND ocrStatus IN ('PENDING', 'FAILED')"
+    )
+    suspend fun claimForOcr(id: Long, attempts: Int): Int
 
     /**
      * One-time recovery for rows exhausted to FAILED by an older

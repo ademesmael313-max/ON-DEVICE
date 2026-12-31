@@ -1,6 +1,10 @@
 package com.snapsort.app.core.data.work
 
+import android.app.job.JobInfo
+import android.app.job.JobScheduler
+import android.content.ComponentName
 import android.content.Context
+import android.provider.MediaStore
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -14,11 +18,13 @@ import javax.inject.Inject
 
 /**
  * Enqueues gallery scans. All triggers funnel into one unique
- * one-time work item ([SCAN_WORK_NAME]) with KEEP policy, so app
- * open, the content observer, manual taps, and retries coalesce
- * into a single run instead of piling up. A periodic catch-up job
- * (30 min, battery-optimization may delay it) covers the cases the
- * observer misses while the process is dead.
+ * one-time work item ([SCAN_WORK_NAME]): while a scan is running a
+ * new trigger APPENDS one follow-up run (so a screenshot taken
+ * mid-scan still gets indexed by exactly one more pass), and while
+ * idle triggers coalesce into a single pending run. A periodic
+ * catch-up job (30 min, battery-optimization may delay it) plus a
+ * MediaStore content-trigger job (see [scheduleContentTriggerJob])
+ * cover the cases the in-process observer misses while dead.
  *
  * No foreground service is used — progress is posted through
  * ordinary notifications, per the phase constraints.
@@ -27,14 +33,17 @@ class ScanScheduler @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
 
-    /** Enqueue an immediate (coalesced) scan. Safe to call often. */
+    /**
+     * Enqueue an immediate scan. Safe to call often: if a scan is
+     * already pending/running, at most one follow-up run is queued.
+     */
     fun enqueueScan() {
         val request = OneTimeWorkRequestBuilder<ScanWorker>()
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(
             SCAN_WORK_NAME,
-            ExistingWorkPolicy.KEEP,
+            ExistingWorkPolicy.APPEND_OR_REPLACE,
             request
         )
     }
@@ -59,10 +68,36 @@ class ScanScheduler @Inject constructor(
         )
     }
 
+    /**
+     * Arms the one-shot MediaStore content-trigger job: the system
+     * fires [MediaScanJobService] when the images provider changes,
+     * even with the app process dead (where the in-process
+     * ContentObserver cannot run). Scheduling the same job id
+     * replaces any pending trigger, so calling this often (app
+     * start, after each firing) is safe. Persisted across reboots
+     * via RECEIVE_BOOT_COMPLETED.
+     */
+    fun scheduleContentTriggerJob() {
+        val jobScheduler =
+            context.getSystemService(JobScheduler::class.java) ?: return
+        val info = JobInfo.Builder(
+            CONTENT_TRIGGER_JOB_ID,
+            ComponentName(context, MediaScanJobService::class.java)
+        )
+            .addTriggerContentUri(
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                JobInfo.TRIGGER_CONTENT_URI_FLAG_NOTIFY_FOR_DESCENDANTS
+            )
+            .setPersisted(true)
+            .build()
+        runCatching { jobScheduler.schedule(info) }
+    }
+
     companion object {
         const val SCAN_WORK_NAME = "screenshot_scan"
         const val PERIODIC_SCAN_WORK_NAME = "screenshot_scan_periodic"
         const val NOTIFICATION_CHANNEL_ID = "scan_progress"
         const val PROGRESS_NOTIFICATION_ID = 1001
+        const val CONTENT_TRIGGER_JOB_ID = 2001
     }
 }

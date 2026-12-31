@@ -9,6 +9,10 @@
         android:maxSdkVersion="32" />
     <!-- Partial ("selected photos") access, API 34+; ignored below. -->
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <!-- Scan-progress notifications, API 33+ (requested at first scan). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Keeps the MediaStore content-trigger job armed across reboots. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".SnapSortApp"
@@ -28,6 +32,13 @@
             android:name="androidx.work.impl.WorkManagerInitializer"
             android:authorities="${applicationId}.workmanager-init"
             tools:node="remove" />
+
+        <!-- Fires when MediaStore changes while the app process is
+             dead; enqueues a scan and re-arms itself. -->
+        <service
+            android:name=".core.data.work.MediaScanJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <activity
             android:name=".MainActivity"
