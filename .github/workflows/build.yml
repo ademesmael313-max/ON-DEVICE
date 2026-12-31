@@ -59,8 +59,8 @@ jobs:
       - name: Build debug, release and app bundle
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug :app:assembleRelease :app:bundleRelease 2>&1 | tee "$RUNNER_TEMP/build.log"
-          exit ${PIPESTATUS[0]}
+          ./gradlew :app:assembleDebug 2>&1 | tee "$RUNNER_TEMP/build.log"
+          ./gradlew :app:assembleRelease :app:bundleRelease 2>&1 | tee -a "$RUNNER_TEMP/build.log"
 
       - name: Report build failure
         if: failure()
@@ -124,6 +124,12 @@ jobs:
         run: |
           echo "::error title=Gradle assemble failed::$(grep -A3 -E 'What went wrong|Caused by|error:|Execution failed|requires libraries|issues were found|KspAAWorker|Internal compiler' "$RUNNER_TEMP/build.log" 2>/dev/null | head -90 | tr '\n' ' ' | sed 's/%/%25/g')"
 
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
       - name: Run instrumented tests on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -132,6 +138,7 @@ jobs:
           arch: x86_64
           profile: Nexus 6
           ram-size: 4096
+          emulator-boot-timeout: 900
           cores: 4
           script: ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=$TEST_CLASSES
 
