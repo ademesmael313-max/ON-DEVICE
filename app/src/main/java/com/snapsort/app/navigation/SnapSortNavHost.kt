@@ -2,19 +2,42 @@
 
 package com.snapsort.app.navigation
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LibraryBooks
+import androidx.compose.material.icons.filled.PhotoAlbum
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -24,8 +47,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.snapsort.app.BuildConfig
 import com.snapsort.app.R
-import com.snapsort.app.core.ui.components.BottomBar
 import com.snapsort.app.core.ui.components.BottomBarDestination
+import com.snapsort.app.core.ui.components.FloatingBarReservedHeight
+import com.snapsort.app.core.ui.components.FloatingBottomBar
+import com.snapsort.app.core.ui.components.FloatingSelectionToolbar
+import com.snapsort.app.core.ui.components.LocalBottomBarVisibility
 import com.snapsort.app.feature.detail.DetailScreen
 import com.snapsort.app.feature.folderdetail.FolderDetailScreen
 import com.snapsort.app.feature.folders.FoldersScreen
@@ -48,9 +74,9 @@ private class BottomTab(
 private val BottomTabs = listOf(
     BottomTab(
         destination = HomeDestination,
-        labelRes = R.string.nav_home,
-        contentDescriptionRes = R.string.nav_home_content_description,
-        icon = Icons.Filled.Home,
+        labelRes = R.string.nav_photos,
+        contentDescriptionRes = R.string.nav_photos_content_description,
+        icon = Icons.Filled.PhotoLibrary,
         isCurrent = { it.isDestination<HomeDestination>() }
     ),
     BottomTab(
@@ -62,16 +88,16 @@ private val BottomTabs = listOf(
     ),
     BottomTab(
         destination = FoldersDestination,
-        labelRes = R.string.nav_folders,
-        contentDescriptionRes = R.string.nav_folders_content_description,
-        icon = Icons.Filled.Folder,
+        labelRes = R.string.nav_albums,
+        contentDescriptionRes = R.string.nav_albums_content_description,
+        icon = Icons.Filled.PhotoAlbum,
         isCurrent = { it.isDestination<FoldersDestination>() }
     ),
     BottomTab(
         destination = SettingsDestination,
-        labelRes = R.string.nav_settings,
-        contentDescriptionRes = R.string.nav_settings_content_description,
-        icon = Icons.Filled.Settings,
+        labelRes = R.string.nav_library,
+        contentDescriptionRes = R.string.nav_library_content_description,
+        icon = Icons.Filled.LibraryBooks,
         isCurrent = { it.isDestination<SettingsDestination>() }
     )
 )
@@ -91,20 +117,15 @@ private fun NavDestination?.isDestination(fqcn: String): Boolean {
 private inline fun <reified T : Any> NavDestination?.isDestination(): Boolean =
     isDestination(T::class.qualifiedName.orEmpty())
 
-/**
- * Full-screen destinations render without the bottom bar:
- * onboarding (first run) and the secondary screens pushed on top
- * of the tabs (detail, rules, paywall, gallery).
- */
-private fun isBottomBarVisible(destination: NavDestination?): Boolean {
-    if (destination == null) return true
-    return !destination.isDestination<OnboardingDestination>() &&
-        !destination.isDestination<DetailDestination>() &&
-        !destination.isDestination<FolderDestination>() &&
-        !destination.isDestination<RulesDestination>() &&
-        !destination.isDestination<PaywallDestination>() &&
-        !destination.isDestination<GalleryDestination>()
-}
+/** The four tab roots (floating pill / rail destinations). */
+private fun NavDestination?.isTabDestination(): Boolean =
+    isDestination<HomeDestination>() ||
+        isDestination<SearchDestination>() ||
+        isDestination<FoldersDestination>() ||
+        isDestination<SettingsDestination>()
+
+/** Width at/above which the tab chrome becomes a navigation rail (tablets, unfolded foldables, landscape phones). */
+private val RailMinWidth = 600.dp
 
 /**
  * Root navigation graph. [startDestination] is a type-safe
@@ -114,6 +135,21 @@ private fun isBottomBarVisible(destination: NavDestination?): Boolean {
  * can shared-element morph into Detail. Predictive back is handled
  * by Navigation Compose plus `enableOnBackInvokedCallback` in the
  * manifest. The gallery route exists only in debug builds.
+ *
+ * Tab chrome:
+ * - Compact widths: a floating pill bar (Photos/Search/Albums/
+ *   Library) with a morphing indicator; it hides while the active
+ *   tab scrolls down and returns on scroll up. While a folder
+ *   multi-selection is active the pill morphs into an action
+ *   toolbar instead.
+ * - Widths >= [RailMinWidth]: a navigation rail; the selection
+ *   toolbar still floats over the content.
+ *
+ * Tab switches use popUpTo(start) + saveState/restoreState, so
+ * each tab keeps its own back stack and scroll position. The
+ * content reserves [FloatingBarReservedHeight] at the bottom only
+ * on compact widths while tab chrome is showing, so hiding the
+ * pill never reflows the content.
  */
 @Composable
 fun SnapSortNavHost(
@@ -122,147 +158,224 @@ fun SnapSortNavHost(
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
-    val showBottomBar = isBottomBarVisible(currentDestination)
+    val isTabRoute = currentDestination.isTabDestination()
+    val isFolderRoute = currentDestination.isDestination<FolderDestination>()
+
+    val barVisibleState = remember { mutableStateOf(true) }
+    val bottomBarVisibilityHandler = remember(barVisibleState) {
+        { visible: Boolean -> barVisibleState.value = visible }
+    }
+    // Arriving on a (new) tab always starts with the bar shown.
+    LaunchedEffect(currentDestination?.route) { barVisibleState.value = true }
+
+    val folderSelection = remember { FolderSelectionState() }
+    val showSelectionToolbar = isFolderRoute && folderSelection.isActive
+
+    fun navigateToTab(destination: Any) {
+        navController.navigate(destination) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
 
     SharedTransitionLayout {
-        Scaffold(
-            bottomBar = {
-                if (showBottomBar) {
-                    BottomBar(
-                        destinations = BottomTabs.map { tab ->
-                            BottomBarDestination(
-                                label = stringResource(tab.labelRes),
-                                contentDescription = stringResource(
-                                    tab.contentDescriptionRes
-                                ),
-                                icon = tab.icon,
-                                selected = tab.isCurrent(currentDestination),
-                                onClick = {
-                                    navController.navigate(tab.destination) {
-                                        popUpTo(
-                                            navController.graph.findStartDestination().id
-                                        ) {
-                                            saveState = true
-                                        }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                }
-                            )
-                        }
-                    )
-                }
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val useRail = maxWidth >= RailMinWidth
+            val showTabChrome = isTabRoute || showSelectionToolbar
+            val navBarBottom = with(LocalDensity.current) {
+                WindowInsets.navigationBars.getBottom(this).toDp()
             }
-        ) { innerPadding ->
-            NavHost(
-                navController = navController,
-                startDestination = startDestination,
-                modifier = Modifier.padding(innerPadding)
-            ) {
-                composable<OnboardingDestination> {
-                    OnboardingScreen(
-                        onFinished = {
-                            navController.navigate(HomeDestination) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    inclusive = true
+            Row(modifier = Modifier.fillMaxSize()) {
+                // The rail slot always occupies this position in the
+                // tree (width collapses to 0 when unused) so the
+                // NavHost subtree never moves across width classes.
+                Box(
+                    modifier = Modifier
+                        .width(if (useRail && isTabRoute) 80.dp else 0.dp)
+                        .fillMaxHeight()
+                ) {
+                    if (useRail && isTabRoute) {
+                        NavigationRail(modifier = Modifier.fillMaxHeight()) {
+                            BottomTabs.forEach { tab ->
+                                NavigationRailItem(
+                                    selected = tab.isCurrent(currentDestination),
+                                    onClick = { navigateToTab(tab.destination) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = tab.icon,
+                                            contentDescription = stringResource(
+                                                tab.contentDescriptionRes
+                                            )
+                                        )
+                                    },
+                                    label = {
+                                        Text(text = stringResource(tab.labelRes))
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    CompositionLocalProvider(
+                        LocalBottomBarVisibility provides bottomBarVisibilityHandler
+                    ) {
+                        NavHost(
+                            navController = navController,
+                            startDestination = startDestination,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(
+                                    bottom = if (!useRail && showTabChrome) {
+                                        FloatingBarReservedHeight + navBarBottom
+                                    } else {
+                                        0.dp
+                                    }
+                                )
+                        ) {
+                            composable<OnboardingDestination> {
+                                OnboardingScreen(
+                                    onFinished = {
+                                        navController.navigate(HomeDestination) {
+                                            popUpTo(navController.graph.findStartDestination().id) {
+                                                inclusive = true
+                                            }
+                                        }
+                                    }
+                                )
+                            }
+                            composable<HomeDestination> {
+                                HomeScreen(
+                                    onOpenSearch = {
+                                        navController.navigate(SearchDestination)
+                                    },
+                                    onOpenDetail = { screenshotId, siblingIds ->
+                                        navController.navigate(
+                                            DetailDestination(
+                                                screenshotId = screenshotId,
+                                                siblingIds = siblingIds
+                                            )
+                                        )
+                                    },
+                                    onOpenFolder = { folderId ->
+                                        navController.navigate(FolderDestination(folderId))
+                                    },
+                                    sharedTransitionScope = this@SharedTransitionLayout,
+                                    animatedVisibilityScope = this
+                                )
+                            }
+                            composable<SearchDestination> {
+                                SearchScreen(
+                                    onOpenDetail = { screenshotId, siblingIds, query ->
+                                        navController.navigate(
+                                            DetailDestination(
+                                                screenshotId = screenshotId,
+                                                siblingIds = siblingIds,
+                                                highlightQuery = query
+                                            )
+                                        )
+                                    },
+                                    sharedTransitionScope = this@SharedTransitionLayout,
+                                    animatedVisibilityScope = this
+                                )
+                            }
+                            composable<FoldersDestination> {
+                                FoldersScreen(
+                                    onOpenFolder = { folderId ->
+                                        navController.navigate(FolderDestination(folderId))
+                                    }
+                                )
+                            }
+                            composable<FolderDestination> {
+                                FolderDetailScreen(
+                                    onBack = { navController.popBackStack() },
+                                    onOpenDetail = { screenshotId, siblingIds ->
+                                        navController.navigate(
+                                            DetailDestination(
+                                                screenshotId = screenshotId,
+                                                siblingIds = siblingIds
+                                            )
+                                        )
+                                    },
+                                    sharedTransitionScope = this@SharedTransitionLayout,
+                                    animatedVisibilityScope = this,
+                                    selectionState = folderSelection
+                                )
+                            }
+                            composable<DetailDestination> {
+                                DetailScreen(
+                                    onBack = { navController.popBackStack() },
+                                    sharedTransitionScope = this@SharedTransitionLayout,
+                                    animatedVisibilityScope = this
+                                )
+                            }
+                            composable<RulesDestination> {
+                                RulesScreen(
+                                    onBack = { navController.popBackStack() },
+                                    onOpenPaywall = {
+                                        navController.navigate(PaywallDestination)
+                                    }
+                                )
+                            }
+                            composable<PaywallDestination> {
+                                PaywallScreen(
+                                    onBack = { navController.popBackStack() }
+                                )
+                            }
+                            composable<SettingsDestination> {
+                                SettingsScreen(
+                                    onOpenRules = {
+                                        navController.navigate(RulesDestination)
+                                    },
+                                    onOpenPaywall = {
+                                        navController.navigate(PaywallDestination)
+                                    },
+                                    onOpenGallery = {
+                                        navController.navigate(GalleryDestination)
+                                    }
+                                )
+                            }
+                            if (BuildConfig.DEBUG) {
+                                composable<GalleryDestination> {
+                                    GalleryScreen()
                                 }
                             }
                         }
-                    )
-                }
-                composable<HomeDestination> {
-                    HomeScreen(
-                        onOpenSearch = {
-                            navController.navigate(SearchDestination)
-                        },
-                        onOpenDetail = { screenshotId, siblingIds ->
-                            navController.navigate(
-                                DetailDestination(
-                                    screenshotId = screenshotId,
-                                    siblingIds = siblingIds
+                    }
+                    if (!useRail && isTabRoute) {
+                        FloatingBottomBar(
+                            destinations = BottomTabs.map { tab ->
+                                BottomBarDestination(
+                                    label = stringResource(tab.labelRes),
+                                    contentDescription = stringResource(
+                                        tab.contentDescriptionRes
+                                    ),
+                                    icon = tab.icon,
+                                    selected = tab.isCurrent(currentDestination),
+                                    onClick = { navigateToTab(tab.destination) }
                                 )
-                            )
-                        },
-                        onOpenFolder = { folderId ->
-                            navController.navigate(FolderDestination(folderId))
-                        },
-                        sharedTransitionScope = this@SharedTransitionLayout,
-                        animatedVisibilityScope = this
-                    )
-                }
-                composable<SearchDestination> {
-                    SearchScreen(
-                        onOpenDetail = { screenshotId, siblingIds, query ->
-                            navController.navigate(
-                                DetailDestination(
-                                    screenshotId = screenshotId,
-                                    siblingIds = siblingIds,
-                                    highlightQuery = query
-                                )
-                            )
-                        },
-                        sharedTransitionScope = this@SharedTransitionLayout,
-                        animatedVisibilityScope = this
-                    )
-                }
-                composable<FoldersDestination> {
-                    FoldersScreen(
-                        onOpenFolder = { folderId ->
-                            navController.navigate(FolderDestination(folderId))
-                        }
-                    )
-                }
-                composable<FolderDestination> {
-                    FolderDetailScreen(
-                        onBack = { navController.popBackStack() },
-                        onOpenDetail = { screenshotId, siblingIds ->
-                            navController.navigate(
-                                DetailDestination(
-                                    screenshotId = screenshotId,
-                                    siblingIds = siblingIds
-                                )
-                            )
-                        },
-                        sharedTransitionScope = this@SharedTransitionLayout,
-                        animatedVisibilityScope = this
-                    )
-                }
-                composable<DetailDestination> {
-                    DetailScreen(
-                        onBack = { navController.popBackStack() },
-                        sharedTransitionScope = this@SharedTransitionLayout,
-                        animatedVisibilityScope = this
-                    )
-                }
-                composable<RulesDestination> {
-                    RulesScreen(
-                        onBack = { navController.popBackStack() },
-                        onOpenPaywall = {
-                            navController.navigate(PaywallDestination)
-                        }
-                    )
-                }
-                composable<PaywallDestination> {
-                    PaywallScreen(
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-                composable<SettingsDestination> {
-                    SettingsScreen(
-                        onOpenRules = {
-                            navController.navigate(RulesDestination)
-                        },
-                        onOpenPaywall = {
-                            navController.navigate(PaywallDestination)
-                        },
-                        onOpenGallery = {
-                            navController.navigate(GalleryDestination)
-                        }
-                    )
-                }
-                if (BuildConfig.DEBUG) {
-                    composable<GalleryDestination> {
-                        GalleryScreen()
+                            },
+                            visible = barVisibleState.value,
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                        )
+                    }
+                    AnimatedVisibility(
+                        visible = showSelectionToolbar,
+                        enter = fadeIn() + slideInVertically { it },
+                        exit = fadeOut() + slideOutVertically { it },
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                    ) {
+                        FloatingSelectionToolbar(
+                            count = folderSelection.count,
+                            onClose = { folderSelection.onClear?.invoke() },
+                            onFavorite = { folderSelection.onFavorite?.invoke() },
+                            onShare = { folderSelection.onShare?.invoke() },
+                            onArchive = { folderSelection.onArchive?.invoke() },
+                            onDelete = { folderSelection.onDelete?.invoke() }
+                        )
                     }
                 }
             }

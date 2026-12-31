@@ -63,6 +63,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.snapsort.app.R
 import com.snapsort.app.core.ui.components.EmptyState
+import com.snapsort.app.core.ui.components.bottomBarHideNestedScroll
 import com.snapsort.app.core.ui.components.ScreenshotCard
 import com.snapsort.app.core.ui.components.SearchBar
 import com.snapsort.app.core.ui.components.screenshotSharedElementKey
@@ -310,7 +311,7 @@ fun SearchScreen(
                             state = listState,
                             contentPadding = PaddingValues(Spacing.Screen),
                             verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize().bottomBarHideNestedScroll()
                         ) {
                             item(key = "result-count") {
                                 Text(
