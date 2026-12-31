@@ -12,7 +12,7 @@ import android.graphics.Typeface
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
-import androidx.compose.ui.test.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
