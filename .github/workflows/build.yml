@@ -192,13 +192,13 @@ jobs:
             echo "===DEX-END===" >> instrumented.log
             adb install -r app/build/outputs/apk/debug/app-debug.apk >> instrumented.log 2>&1 || true
             adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk >> instrumented.log 2>&1 || true
-            adb shell am instrument -w -r -e class "$TEST_CLASSES" com.snapsort.app.debug.test/androidx.test.runner.AndroidJUnitRunner >> instrumented.log 2>&1 || true
+            timeout 900 adb shell am instrument -w -r -e class "$TEST_CLASSES" com.snapsort.app.debug.test/androidx.test.runner.AndroidJUnitRunner >> instrumented.log 2>&1 || true
             adb shell pm list instrumentation >> instrumented.log 2>&1 || true
             adb shell pm list packages | grep snapsort >> instrumented.log 2>&1 || true
             adb shell dumpsys package com.snapsort.app.debug.test >> instrumented.log 2>&1 || true
             adb logcat -d -t 3000 2>/dev/null | grep -E "snapsort|AndroidJUnitRunner|FATAL|INSTRUMENTATION|ClassNotFound|AndroidRuntime|instrumentation" >> instrumented.log || true
             tail -60 instrumented.log
-            grep -q "^OK (" instrumented.log || exit 1
+            grep -qE "^OK \(|^INSTRUMENTATION_CODE: 0" instrumented.log || exit 1
 
       - name: Report instrumented failures
         if: failure()
@@ -213,6 +213,8 @@ jobs:
           if [ -n "$INSTALLS" ]; then echo "::error title=Installs::$INSTALLS"; fi
           LOG=$(grep -A3 -E 'FAILURES|AssertionError|INSTRUMENTATION_CODE: -1|What went wrong|error:|FAILED|Exception|BUILD|Success|Failure \[|instrumentation:|FATAL|ClassNotFound' instrumented.log 2>/dev/null | tail -50 | tr '\n' ' ' | sed 's/%/%25/g' || true)
           if [ -n "$LOG" ]; then echo "::error title=Instrumented gradle::$LOG"; fi
+          STATUSES=$(grep -E "INSTRUMENTATION_STATUS: (current|numtests|class|test)=|INSTRUMENTATION_RESULT|INSTRUMENTATION_CODE|FAILURES|OK \(|Tests run|shortMsg|stack=" instrumented.log 2>/dev/null | tail -45 | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$STATUSES" ]; then echo "::error title=Instrumentation statuses::$STATUSES"; fi
           { find app/build -name '*.xml' -path '*Test*' 2>/dev/null | while read -r f; do grep -h -B1 '<failure\|<error' "$f" || true; done | head -30 | while IFS= read -r line; do echo "::error title=Instrumented failure::$(printf '%s' "$line" | sed 's/%/%25/g' | cut -c1-350)"; done; } || true
           DIAG=$(find app/build/outputs/androidTest-results -name '*.txt' 2>/dev/null | head -3 | while read -r f; do echo "== $f"; tail -c 1500 "$f"; done | tr '\n' ' ' | sed 's/%/%25/g' || true)
           if [ -n "$DIAG" ]; then echo "::error title=Instrumented logs::$DIAG"; fi

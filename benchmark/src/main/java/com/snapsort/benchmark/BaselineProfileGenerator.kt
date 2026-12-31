@@ -1,6 +1,6 @@
 package com.snapsort.benchmark
 
-import androidx.benchmark.junit4.BaselineProfileRule
+import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.benchmark.macro.StartupMode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By

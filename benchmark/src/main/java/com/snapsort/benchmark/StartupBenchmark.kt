@@ -1,6 +1,6 @@
 package com.snapsort.benchmark
 
-import androidx.benchmark.junit4.MacrobenchmarkRule
+import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.StartupMode
 import androidx.benchmark.macro.StartupTimingMetric
