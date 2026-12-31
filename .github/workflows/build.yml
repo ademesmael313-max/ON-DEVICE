@@ -157,17 +157,21 @@ jobs:
           ram-size: 4096
           emulator-boot-timeout: 900
           cores: 4
+          # Manual instrumentation instead of connectedDebugAndroidTest:
+          # AGP 9's connected-test graph re-executes kspDebugKotlin with
+          # androidTest sources in play and Room fails with MissingType.
+          # Both APKs are prebuilt by the assemble step above.
           script: |
-            ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class="$TEST_CLASSES" > instrumented.log 2>&1
-            CODE=$?
-            if [ $CODE -ne 0 ]; then echo "first attempt failed; retrying once (KSP flake tolerance)" >> instrumented.log; ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class="$TEST_CLASSES" >> instrumented.log 2>&1; CODE=$?; fi
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am instrument -w -r -e class "$TEST_CLASSES" com.snapsort.app.test/androidx.test.runner.AndroidJUnitRunner > instrumented.log 2>&1
             tail -60 instrumented.log
-            exit $CODE
+            grep -q "^OK (" instrumented.log || exit 1
 
       - name: Report instrumented failures
         if: failure()
         run: |
-          LOG=$(grep -A3 -E 'What went wrong|error:|FAILED|Exception|MissingType|KspAAWorker|BUILD' instrumented.log 2>/dev/null | tail -40 | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          LOG=$(grep -A3 -E 'FAILURES|AssertionError|INSTRUMENTATION_CODE: -1|What went wrong|error:|FAILED|Exception|BUILD' instrumented.log 2>/dev/null | tail -40 | tr '\n' ' ' | sed 's/%/%25/g' || true)
           if [ -n "$LOG" ]; then echo "::error title=Instrumented gradle::$LOG"; fi
           find app/build -name '*.xml' -path '*Test*' 2>/dev/null | while read -r f; do grep -h -B1 '<failure\|<error' "$f"; done | head -30 | while IFS= read -r line; do echo "::error title=Instrumented failure::$(printf '%s' "$line" | sed 's/%/%25/g' | cut -c1-350)"; done
           DIAG=$(find app/build/outputs/androidTest-results -name '*.txt' 2>/dev/null | head -3 | while read -r f; do echo "== $f"; tail -c 1500 "$f"; done | tr '\n' ' ' | sed 's/%/%25/g' || true)
