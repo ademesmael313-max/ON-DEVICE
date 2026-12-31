@@ -66,6 +66,10 @@ jobs:
           echo "::error title=Gradle build failed::$(grep -E '^e: |What went wrong|Caused by|Execution failed|requires libraries|issues were found|Lint found|fatal errors' "$RUNNER_TEMP/build.log" 2>/dev/null | head -60 | tr '\n' ' ' | sed 's/%/%25/g')"
           LINTFILES=$(find app/build -name 'lint-results*.xml' 2>/dev/null | head -5 | tr '\n' ' ' || true)
           if [ -n "$LINTFILES" ]; then echo "::error title=Lint files::$LINTFILES"; fi
+          LINTERR=$(grep -E ': Error:|halting build' "$RUNNER_TEMP/build.log" 2>/dev/null | head -20 | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$LINTERR" ]; then echo "::error title=Lint console::$LINTERR"; fi
+          REPORTS=$(find app/build/reports -type f 2>/dev/null | head -20 | tr '\n' ' ' || true)
+          if [ -n "$REPORTS" ]; then echo "::error title=Reports::$REPORTS"; fi
           LINT=$(find app/build -name 'lint-results*.xml' -exec grep -h -A4 'severity="Error"' {} + 2>/dev/null | head -30 | tr '\n' ' ' | sed 's/%/%25/g' || true)
           if [ -n "$LINT" ]; then echo "::error title=Lint errors::$LINT"; fi
 
@@ -167,17 +171,17 @@ jobs:
           ram-size: 4096
           emulator-boot-timeout: 900
           cores: 4
-          # Manual instrumentation instead of connectedDebugAndroidTest:
-          # AGP 9's connected-test graph re-executes kspDebugKotlin with
-          # androidTest sources in play and Room fails with MissingType.
-          # Both APKs are prebuilt by the assemble step above.
+          # Manual instrumentation instead of connectedDebugAndroidTest.
+          # Both APKs are prebuilt by the assemble step above at AGP's
+          # standard output paths. Literal paths (no shell variables or
+          # command substitution): the emulator-runner does not preserve
+          # them reliably, which left APP_APK/TEST_APK empty and every
+          # install failing with "filename doesn't end .apk".
           script: |
             { pwd; ls -R app/build/outputs 2>&1 | head -40; find app/build -name '*.apk' 2>/dev/null; adb devices; } > instrumented.log 2>&1
-            APP_APK=$(find app/build -name 'app-debug.apk' | head -1)
-            TEST_APK=$(find app/build -name 'app-debug-androidTest.apk' | head -1)
-            echo "APP_APK=$APP_APK TEST_APK=$TEST_APK" >> instrumented.log
-            adb install -r "$APP_APK" >> instrumented.log 2>&1 || true
-            adb install -r -t "$TEST_APK" >> instrumented.log 2>&1 || true
+            echo "APP_APK=app/build/outputs/apk/debug/app-debug.apk TEST_APK=app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" >> instrumented.log
+            adb install -r app/build/outputs/apk/debug/app-debug.apk >> instrumented.log 2>&1 || true
+            adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk >> instrumented.log 2>&1 || true
             adb shell am instrument -w -r -e class "$TEST_CLASSES" com.snapsort.app.test/androidx.test.runner.AndroidJUnitRunner >> instrumented.log 2>&1 || true
             adb shell pm list instrumentation >> instrumented.log 2>&1 || true
             adb shell pm list packages | grep snapsort >> instrumented.log 2>&1 || true
