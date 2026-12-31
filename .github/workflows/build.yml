@@ -154,6 +154,10 @@ jobs:
         if: failure()
         run: |
           find app/build/outputs/androidTest-results app/build/reports/androidTests -name '*.xml' 2>/dev/null | while read -r f; do grep -h -B1 '<failure\|<error' "$f"; done | head -30 | while IFS= read -r line; do echo "::error title=Instrumented failure::$(printf '%s' "$line" | sed 's/%/%25/g' | cut -c1-350)"; done
+          DIAG=$(find app/build/outputs/androidTest-results -name '*.txt' 2>/dev/null | head -3 | while read -r f; do echo "== $f"; tail -c 1500 "$f"; done | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$DIAG" ]; then echo "::error title=Instrumented logs::$DIAG"; fi
+          LISTING=$(find app/build/outputs/androidTest-results -maxdepth 3 2>/dev/null | head -30 | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$LISTING" ]; then echo "::error title=Instrumented results tree::$LISTING"; fi
           true
 
       - name: Upload test reports
