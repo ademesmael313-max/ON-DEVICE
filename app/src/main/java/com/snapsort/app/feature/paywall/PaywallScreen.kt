@@ -68,13 +68,15 @@ fun PaywallScreen(
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val proActiveMessage = stringResource(R.string.paywall_active_message)
+    val errorMessage = stringResource(R.string.paywall_error_message)
     var showPendingDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(state) {
         when {
             state.isPro -> {
                 snackbarHostState.showSnackbar(
-                    context.getString(R.string.paywall_active_message)
+                    proActiveMessage
                 )
                 onBack()
             }
@@ -83,7 +85,7 @@ fun PaywallScreen(
             }
             state.errorMessage != null -> {
                 snackbarHostState.showSnackbar(
-                    context.getString(R.string.paywall_error_message)
+                    errorMessage
                 )
                 viewModel.clearError()
             }
@@ -143,9 +145,10 @@ fun PaywallScreen(
             ProFeatureRow(text = stringResource(R.string.pro_feature_pdf))
 
             Spacer(modifier = Modifier.height(Spacing.Xxl))
-            if (state.monthlyPrice != null) {
+            val monthlyPrice = state.monthlyPrice
+            if (monthlyPrice != null) {
                 Text(
-                    text = stringResource(R.string.paywall_price, state.monthlyPrice),
+                    text = stringResource(R.string.paywall_price, monthlyPrice),
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center
                 )
@@ -170,9 +173,7 @@ fun PaywallScreen(
                             viewModel.purchase(activity)
                         }
                     },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .pressScale(),
+                    modifier = Modifier.fillMaxWidth(),
                     enabled = state.monthlyPrice != null && state.isBillingAvailable
                 )
                 Spacer(modifier = Modifier.height(Spacing.Sm))

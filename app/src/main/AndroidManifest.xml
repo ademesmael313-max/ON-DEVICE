@@ -25,20 +25,36 @@
         android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.SnapSort"
-        tools:targetApi="35">
+        tools:targetApi="36">
 
-        <!-- Custom WorkManager configuration via Configuration.Provider -->
+        <!-- Custom WorkManager configuration via Configuration.Provider
+             (on-demand init): remove the App Startup provider entirely
+             (WorkManager >= 2.6 initializes through it). The targeted
+             meta-data removal did not take effect in the merged
+             manifest, so workers were created reflectively instead of
+             through HiltWorkerFactory. -->
         <provider
-            android:name="androidx.work.impl.WorkManagerInitializer"
-            android:authorities="${applicationId}.workmanager-init"
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
             tools:node="remove" />
+
+        <!-- Re-arms the MediaStore content-trigger job after reboot
+             (content-trigger jobs cannot be persisted). -->
+        <receiver
+            android:name=".core.data.work.BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Shares exported PDFs from cacheDir/exports only. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
-            exported="false"
-            grantUriPermissions="true">
+            android:exported="false"
+            android:grantUriPermissions="true">
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />

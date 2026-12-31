@@ -296,6 +296,7 @@
     <string name="onboarding_scan_found_suffix">screenshots found</string>
     <string name="onboarding_scan_sorting">Reading and sorting them into folders…</string>
     <string name="onboarding_scan_done">All sorted. They are searchable already.</string>
+    <string name="scan_progress_percent">%1$d%%</string>
     <string name="onboarding_scan_no_access">Photo access is off, so there is nothing to scan yet. You can allow it from Home at any time.</string>
     <string name="onboarding_browse">Browse</string>
     <string name="settings_notifications_title">Scan notifications</string>

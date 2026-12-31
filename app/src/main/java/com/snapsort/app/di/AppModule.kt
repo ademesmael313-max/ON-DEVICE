@@ -21,6 +21,7 @@ import com.snapsort.app.core.data.repository.ScanProgressRepositoryImpl
 import com.snapsort.app.core.data.classify.KeywordListLoader
 import com.snapsort.app.core.data.classify.RegexFieldExtractor
 import com.snapsort.app.core.data.classify.RuleBasedClassifier
+import com.snapsort.app.core.data.ocr.BitmapLoader
 import com.snapsort.app.core.data.ocr.MlKitOcrEngine
 import com.snapsort.app.core.data.repository.ScreenshotScannerRepositoryImpl
 import com.snapsort.app.core.data.scanner.MediaStoreScanner
@@ -193,6 +194,12 @@ object AppModule {
     @Provides
     @Singleton
     fun provideOcrEngine(): OcrEngine = MlKitOcrEngine()
+
+    @Provides
+    @Singleton
+    fun provideBitmapLoader(
+        @ApplicationContext context: Context
+    ): BitmapLoader = BitmapLoader(context.contentResolver)
 
     /**
      * Rule-based classifier singleton: asset keyword lists load

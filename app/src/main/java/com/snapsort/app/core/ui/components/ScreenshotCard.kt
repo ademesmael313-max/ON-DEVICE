@@ -83,7 +83,7 @@ fun ScreenshotCard(
     if (sharedKey != null && sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
             cardModifier = cardModifier.sharedElement(
-                state = rememberSharedContentState(key = sharedKey),
+                sharedContentState = rememberSharedContentState(key = sharedKey),
                 animatedVisibilityScope = animatedVisibilityScope
             )
         }

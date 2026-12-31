@@ -41,7 +41,7 @@ class BitmapLoader(
      * validity is checked via `outWidth/outHeight` instead of
      * the decode result.
      */
-    internal data class ImageInfo(
+    data class ImageInfo(
         val width: Int,
         val height: Int,
         val rotationDegrees: Int,
@@ -75,7 +75,7 @@ class BitmapLoader(
      * to stored space via [ImageTiling.toStoredRect] so rotated
      * photos decode the right pixels into each strip.
      */
-    internal data class StripPlan(
+    data class StripPlan(
         val displayWidth: Int,
         val displayHeight: Int,
         val sampleSize: Int,

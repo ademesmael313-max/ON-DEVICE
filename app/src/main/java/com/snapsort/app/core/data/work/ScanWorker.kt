@@ -5,7 +5,6 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.snapsort.app.R
@@ -47,7 +46,6 @@ import kotlinx.coroutines.withContext
  * that is an Android platform limit, documented rather than fought
  * with a foreground service.
  */
-@HiltWorker
 class ScanWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,

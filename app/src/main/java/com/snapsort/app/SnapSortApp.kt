@@ -5,9 +5,9 @@ import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
-import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.snapsort.app.core.data.repository.FolderRepositoryImpl
+import com.snapsort.app.core.data.work.AssistedWorkerFactory
 import com.snapsort.app.core.data.work.ClassificationScheduler
 import com.snapsort.app.core.data.work.OcrScheduler
 import com.snapsort.app.core.data.work.ScanScheduler
@@ -36,9 +36,6 @@ class SnapSortApp : Application(), Configuration.Provider {
 
     @Inject
     lateinit var folderRepository: FolderRepositoryImpl
-
-    @Inject
-    lateinit var workerFactory: HiltWorkerFactory
 
     @Inject
     lateinit var scanScheduler: ScanScheduler
@@ -90,7 +87,7 @@ class SnapSortApp : Application(), Configuration.Provider {
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
-            .setWorkerFactory(workerFactory)
+            .setWorkerFactory(AssistedWorkerFactory(applicationContext))
             .build()
 
     companion object {

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
@@ -58,7 +59,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
@@ -99,15 +99,21 @@ fun RulesScreen(
     val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var showDeleteConfirm by remember { mutableStateOf(false) }
-    val context = LocalContext.current
+    val applyOfferMessage = stringResource(R.string.rules_apply_offer_message)
+    val applyActionLabel = stringResource(R.string.rules_apply_action)
+    val appliedMessagePattern = stringResource(R.string.rules_applied_message)
+    val undoActionLabel = stringResource(R.string.rules_undo_action)
+    val appliedNoneMessage = stringResource(R.string.rules_applied_none)
+    val undoneMessage = stringResource(R.string.rules_undone_message)
+    val deletedMessage = stringResource(R.string.rules_deleted_message)
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 RulesEvent.OfferApplyToExisting -> {
                     val result = snackbarHostState.showSnackbar(
-                        message = context.getString(R.string.rules_apply_offer_message),
-                        actionLabel = context.getString(R.string.rules_apply_action),
+                        message = applyOfferMessage,
+                        actionLabel = applyActionLabel,
                         duration = SnackbarDuration.Long
                     )
                     if (result == SnackbarResult.ActionPerformed) {
@@ -117,11 +123,8 @@ fun RulesScreen(
                 is RulesEvent.Applied -> {
                     if (event.count > 0) {
                         val result = snackbarHostState.showSnackbar(
-                            message = context.getString(
-                                R.string.rules_applied_message,
-                                event.count
-                            ),
-                            actionLabel = context.getString(R.string.rules_undo_action),
+                            message = appliedMessagePattern.format(event.count),
+                            actionLabel = undoActionLabel,
                             duration = SnackbarDuration.Long
                         )
                         if (result == SnackbarResult.ActionPerformed) {
@@ -129,18 +132,18 @@ fun RulesScreen(
                         }
                     } else {
                         snackbarHostState.showSnackbar(
-                            message = context.getString(R.string.rules_applied_none)
+                            message = appliedNoneMessage
                         )
                     }
                 }
                 RulesEvent.Undone -> {
                     snackbarHostState.showSnackbar(
-                        message = context.getString(R.string.rules_undone_message)
+                        message = undoneMessage
                     )
                 }
                 RulesEvent.RuleDeleted -> {
                     snackbarHostState.showSnackbar(
-                        message = context.getString(R.string.rules_deleted_message)
+                        message = deletedMessage
                     )
                 }
             }
@@ -195,7 +198,7 @@ fun RulesScreen(
                         message = stringResource(R.string.rules_empty_message),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(220.dp)
+                            .heightIn(min = 220.dp)
                     )
                 }
             }

@@ -1,0 +1,233 @@
+name: Build
+
+# Every PR (and push to main) builds the app, runs unit tests and
+# lint, compiles the benchmark module, and runs the instrumented
+# test suite on emulators spanning the supported Android versions
+# (API 26 = Android 8 minimum, 33 = Android 13, 34 = Android 14,
+# 36 = latest). Release signing secrets are intentionally not used:
+# CI builds the unsigned release bundle to prove it assembles;
+# signed uploads are produced locally from keystore.properties.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    # bash -eo pipefail: without it, `gradle | tee` masks gradle's
+    # exit code behind tee's success and steps pass on failed builds.
+    shell: bash
+
+env:
+  # Instrumented classes run on emulators. TesseractSpikeTest is
+  # deliberately excluded: it is a manual Phase 5 harness that
+  # reads host-provided files (see docs/amharic-ocr-spike.md).
+  TEST_CLASSES: "com.snapsort.app.ui.OnboardingFlowTest,com.snapsort.app.ui.SearchFlowTest,com.snapsort.app.ui.FoldersFlowTest,com.snapsort.app.core.data.local.MigrationTest,com.snapsort.app.core.data.local.ScreenshotDaoTest,com.snapsort.app.core.data.ocr.OcrPipelineTest,com.snapsort.app.core.data.repository.TagRepositoryImplTest,com.snapsort.app.core.data.rules.RuleApplicationTest"
+
+jobs:
+  build:
+    name: Build, unit tests, lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Android SDK 37 platform
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-37.1 build-tools;36.0.0'
+
+
+      - name: Build debug, release and app bundle
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug 2>&1 | tee "$RUNNER_TEMP/build.log"
+          ./gradlew --no-daemon :app:assembleRelease :app:bundleRelease 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
+      - name: Report build failure
+        if: failure()
+        run: |
+          echo "::error title=Gradle build failed::$(grep -E '^e: |: error:|What went wrong|Caused by|Execution failed|requires libraries|issues were found|Lint found|fatal errors' "$RUNNER_TEMP/build.log" 2>/dev/null | head -60 | tr '\n' ' ' | sed 's/%/%25/g')"
+          LINTFILES=$(find app/build -name 'lint-results*.xml' 2>/dev/null | head -5 | tr '\n' ' ' || true)
+          if [ -n "$LINTFILES" ]; then echo "::error title=Lint files::$LINTFILES"; fi
+          LINTERR=$(grep -E ': Error:|halting build' "$RUNNER_TEMP/build.log" 2>/dev/null | head -20 | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$LINTERR" ]; then echo "::error title=Lint console::$LINTERR"; fi
+          REPORTS=$(find app/build/reports -type f 2>/dev/null | head -20 | tr '\n' ' ' || true)
+          if [ -n "$REPORTS" ]; then echo "::error title=Reports::$REPORTS"; fi
+          LINT=$(find app/build -name 'lint-results*.xml' -exec grep -h -A4 'severity="Error"' {} + 2>/dev/null | head -30 | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$LINT" ]; then echo "::error title=Lint errors::$LINT"; fi
+
+      - name: Unit tests
+        id: unit-tests
+        run: ./gradlew --no-daemon :app:testDebugUnitTest 2>&1 | tee "$RUNNER_TEMP/unit.log"
+
+      - name: Report unit test failures
+        if: always() && steps.unit-tests.conclusion == 'failure'
+        run: |
+          LOG=$(grep -A3 -E 'What went wrong|error:|Execution failed|FAILED' "$RUNNER_TEMP/unit.log" 2>/dev/null | head -60 | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$LOG" ]; then echo "::error title=Unit tests::Unit test step output: $LOG"; fi
+          find app/build/test-results/testDebugUnitTest -name '*.xml' 2>/dev/null | while read -r f; do grep -h -B1 '<failure\|<error' "$f"; done | head -25 | while IFS= read -r line; do echo "::error title=Unit test failure::$(printf '%s' "$line" | sed 's/%/%25/g' | cut -c1-350)"; done
+          true
+
+      - name: Lint
+        id: lint
+        run: ./gradlew --no-daemon :app:lintDebug 2>&1 | tee "$RUNNER_TEMP/lint.log"
+
+      - name: Report lint failures
+        if: always() && steps.lint.conclusion == 'failure'
+        run: |
+          LOG=$(grep -A2 -E 'error:|Lint found|FAILED|What went wrong' "$RUNNER_TEMP/lint.log" 2>/dev/null | head -50 | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$LOG" ]; then echo "::error title=Lint::$LOG"; fi
+          XML=$(grep -A2 'severity="Error"' app/build/reports/lint-results-debug.xml 2>/dev/null | head -40 | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$XML" ]; then echo "::error title=Lint errors::$XML"; fi
+          true
+
+      - name: Compile instrumented + benchmark tests
+        id: compile-tests
+        run: ./gradlew --no-daemon :app:assembleDebugAndroidTest :benchmark:assemble 2>&1 | tee "$RUNNER_TEMP/compile.log"
+
+      - name: Report compile failure
+        if: always() && steps.compile-tests.conclusion == 'failure'
+        run: |
+          echo "::error title=Compile failed::$(grep -A3 -E 'What went wrong|error:|e: |FAILED|Execution failed' "$RUNNER_TEMP/compile.log" 2>/dev/null | head -80 | tr '\n' ' ' | sed 's/%/%25/g')"
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-outputs
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/bundle/release/*.aab
+            app/build/reports/tests/
+            app/build/reports/lint-results-debug.*
+          if-no-files-found: ignore
+
+  instrumented:
+    name: Instrumented tests (API ${{ matrix.api-level }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [26, 33, 34, 36]
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Android SDK 37 platform
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-37.1 build-tools;36.0.0'
+
+
+      - name: Assemble app first (generates Room schemas for androidTest assets)
+        id: assemble
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Report assemble failure
+        if: failure() && steps.assemble.conclusion == 'failure'
+        run: |
+          echo "::error title=Gradle assemble failed::$(grep -E '^e: |: error:|What went wrong|Caused by|Execution failed|requires libraries|issues were found|Lint found|fatal errors' "$RUNNER_TEMP/build.log" 2>/dev/null | head -60 | tr '\n' ' ' | sed 's/%/%25/g')"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run instrumented tests on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          profile: Nexus 6
+          ram-size: 4096
+          emulator-boot-timeout: 900
+          cores: 4
+          # Manual instrumentation instead of connectedDebugAndroidTest.
+          # Both APKs are prebuilt by the assemble step above at AGP's
+          # standard output paths. Literal paths (no shell variables or
+          # command substitution): the emulator-runner does not preserve
+          # them reliably, which left APP_APK/TEST_APK empty and every
+          # install failing with "filename doesn't end .apk".
+          script: |
+            { pwd; ls -R app/build/outputs 2>&1 | head -40; find app/build -name '*.apk' 2>/dev/null; adb devices; } > instrumented.log 2>&1
+            echo "APP_APK=app/build/outputs/apk/debug/app-debug.apk TEST_APK=app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" >> instrumented.log
+            echo "===MERGER-BEGIN===" >> instrumented.log
+            grep -i -B3 -A3 "WorkManagerInitializer" app/build/outputs/logs/manifest-merger-debug-report.txt >> instrumented.log 2>&1 || true
+            grep -i -B3 -A3 "InitializationProvider" app/build/outputs/logs/manifest-merger-debug-report.txt >> instrumented.log 2>&1 || true
+            echo "===MERGER-END===" >> instrumented.log
+            echo "===DEX-BEGIN===" >> instrumented.log
+            echo "DEXCOUNT-HILTMODULE:" >> instrumented.log
+            unzip -p app/build/outputs/apk/debug/app-debug.apk 'classes*.dex' 2>/dev/null | strings | grep -c "_HiltModule" >> instrumented.log || true
+            echo "DEXCOUNT-FQCNKEY:" >> instrumented.log
+            unzip -p app/build/outputs/apk/debug/app-debug.apk 'classes*.dex' 2>/dev/null | strings | grep -x "com.snapsort.app.core.data.work.ScanWorker" | wc -l >> instrumented.log || true
+            echo "===DEX-END===" >> instrumented.log
+            adb install -r app/build/outputs/apk/debug/app-debug.apk >> instrumented.log 2>&1 || true
+            adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk >> instrumented.log 2>&1 || true
+            timeout 900 adb shell am instrument -w -r -e class "$TEST_CLASSES" com.snapsort.app.debug.test/androidx.test.runner.AndroidJUnitRunner >> instrumented.log 2>&1 || true
+            adb shell pm list instrumentation >> instrumented.log 2>&1 || true
+            adb shell pm list packages | grep snapsort >> instrumented.log 2>&1 || true
+            adb shell dumpsys package com.snapsort.app.debug.test >> instrumented.log 2>&1 || true
+            adb logcat -d -t 3000 2>/dev/null | grep -E "snapsort|AndroidJUnitRunner|FATAL|INSTRUMENTATION|ClassNotFound|AndroidRuntime|instrumentation" >> instrumented.log || true
+            tail -60 instrumented.log
+            grep -qE "^OK \(|^INSTRUMENTATION_CODE: 0" instrumented.log || exit 1
+
+      - name: Report instrumented failures
+        if: failure()
+        run: |
+          HEAD=$(head -25 instrumented.log 2>/dev/null | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$HEAD" ]; then echo "::error title=Instrumented log head::$HEAD"; fi
+          TAIL=$(tail -70 instrumented.log 2>/dev/null | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$TAIL" ]; then echo "::error title=Instrumented log tail::$TAIL"; fi
+          DUMP=$(awk '/===MERGER-BEGIN===/,/===DEX-END===/' instrumented.log 2>/dev/null | head -60 | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$DUMP" ]; then echo "::error title=ManifestDex::$DUMP"; fi
+          INSTALLS=$(grep -E "APP_APK=|TEST_APK=|Performing|Success|Failure|INSTALL|error:" instrumented.log 2>/dev/null | head -20 | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$INSTALLS" ]; then echo "::error title=Installs::$INSTALLS"; fi
+          LOG=$(grep -A3 -E 'FAILURES|AssertionError|INSTRUMENTATION_CODE: -1|What went wrong|error:|FAILED|Exception|BUILD|Success|Failure \[|instrumentation:|FATAL|ClassNotFound' instrumented.log 2>/dev/null | tail -50 | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$LOG" ]; then echo "::error title=Instrumented gradle::$LOG"; fi
+          STATUSES=$(grep -E "INSTRUMENTATION_STATUS: (current|numtests|class|test)=|INSTRUMENTATION_RESULT|INSTRUMENTATION_CODE|FAILURES|OK \(|Tests run|shortMsg|stack=" instrumented.log 2>/dev/null | tail -45 | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$STATUSES" ]; then echo "::error title=Instrumentation statuses::$STATUSES"; fi
+          { find app/build -name '*.xml' -path '*Test*' 2>/dev/null | while read -r f; do grep -h -B1 '<failure\|<error' "$f" || true; done | head -30 | while IFS= read -r line; do echo "::error title=Instrumented failure::$(printf '%s' "$line" | sed 's/%/%25/g' | cut -c1-350)"; done; } || true
+          DIAG=$(find app/build/outputs/androidTest-results -name '*.txt' 2>/dev/null | head -3 | while read -r f; do echo "== $f"; tail -c 1500 "$f"; done | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$DIAG" ]; then echo "::error title=Instrumented logs::$DIAG"; fi
+          LISTING=$(find app/build/outputs -maxdepth 3 2>/dev/null | head -40 | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$LISTING" ]; then echo "::error title=Instrumented results tree::$LISTING"; fi
+          true
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: instrumented-reports-${{ matrix.api-level }}
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+          if-no-files-found: ignore

@@ -1,148 +1,85 @@
 # SnapSort
 
-A screenshot auto-organizer for Android. SnapSort scans screenshots on the
-device, reads their text on-device, tags them, sorts them into folders, and
-makes them searchable. Screenshot images and recognized text are never
-uploaded.
+[![Build](https://github.com/ademesmael313-max/ON-DEVICE/actions/workflows/build.yml/badge.svg)](https://github.com/ademesmael313-max/ON-DEVICE/actions/workflows/build.yml)
 
-## Current state: Phase 9 — Onboarding & Settings
+A screenshot auto-organizer for Android. SnapSort scans your screenshots,
+reads their text **entirely on-device**, and sorts them into folders you can
+search by any word inside them. No image or recognized text ever leaves the
+phone — there is no server, no account, and no analytics.
 
-Goal: earn trust before asking for access — a new user reaches useful results without reading instructions.
+## Features
 
-- **Tokens** (`core/ui/theme/`): electric-violet palette over warm
-  off-white (light) / deep ink (dark), with a distinct color per
-  category; expanded type scale; large-corner shape scale; spacing and
-  elevation tokens. Dynamic color (Android 12+) is optional and on by
-  default via `SnapSortTheme(useDynamicColor = ...)`.
-- **Motion tokens** (`MotionTokens.kt`): one home for durations and
-  spring specs (snappy / gentle / bouncy). Everything animates through
-  `graphicsLayer`, never blocks input, and swaps movement for fades
-  under reduced motion (setting + system animator scale).
-- **Components** (`core/ui/components/`): `ScreenshotCard` (press-scale
-  + haptics, staggered entrance, shared-element ready), `FolderCard`,
-  `TagChip`, `SearchBar`, `PrimaryButton`, `EmptyState`,
-  `ShimmerPlaceholder`, `ScanProgressRing`, `AnimatedCounter`,
-  `BottomBar`.
-- **Motion**: press-to-scale with haptics, staggered first-load
-  entrances, animated counters, shared thumbnail→detail transition,
-  predictive back (manifest callback + Navigation Compose).
-- **Gallery**: debug-only component gallery (Settings → Component
-  gallery in debug builds; route not registered in release), with
-  Compose previews in light and dark themes.
-- **Data layer**: Room v2 database (screenshots with `ocrStatus` +
-  `category`, folders, tags, rules, extracted fields) with an FTS4
-  index kept in sync transactionally on every write; Flow + Paging
-  DAOs; repository interfaces in `domain/`, implementations in
-  `core/data/`; DataStore for settings and scan progress; exported
-  schemas in `app/schemas/` with a tested v1→v2 migration.
-- **Gallery scanning**: version-aware photo permission (full /
-  partial "selected photos" / denied / permanently denied),
-  manufacturer screenshot-folder detection plus user-added folders
-  (Settings), resumable batched WorkManager scans with progress
-  notifications, a debounced MediaStore content observer, a
-  periodic catch-up job, an app-open check, and deleted-file index
-  cleanup (full access only). No foreground service; battery
-  optimization may delay background work.
+- **On-device OCR** — ML Kit text recognition with tiling for long
+  screenshots, bounded retries, and recovery of stuck jobs.
+- **Automatic filing** — a keyword classifier sorts screenshots into built-in
+  folders (Receipts, Addresses, Transfers, Chats, Codes and tickets, Notes,
+  Other, Needs review) and extracts amounts, dates, codes, and phone numbers.
+  Low-confidence results go to Needs review instead of being guessed.
+- **Search** — FTS5 prefix search over recognized text with category, date,
+  tag, and amount filters, recent searches, snippet highlighting, and OCR
+  line boxes on the detail image.
+- **Auto-sort rules (Pro)** — priority-ordered rules
+  (`text contains …` / `amount above …` → move to folder, add tag, or mark
+  favorite) with a live match preview and apply-to-existing with one-level
+  undo. User corrections always win over rules and the classifier.
+- **PDF export (Pro)** — export selected screenshots as one PDF, with their
+  recognized text included, via the system share sheet.
+- **SnapSort Pro** — a monthly Google Play subscription. The price is read
+  from Play (never hardcoded). If Pro ends, nothing is deleted: rules simply
+  pause and resume on re-subscribe.
+- **Scanning** — version-aware photo permission (full / selected photos /
+  denied), screenshot-folder detection plus custom folders, resumable
+  WorkManager scans with progress notifications, a MediaStore observer, and
+  a content-trigger job so new screenshots are indexed even between launches.
+  Original files are never moved or deleted — folders are virtual.
+- **Onboarding & settings** — a short trust-first onboarding (privacy
+  explained *before* the system permission dialog, live first scan), theme
+  and reduced-motion controls, scan management, an in-app privacy policy,
+  and a confirmed delete-all-data (index wipe; originals untouched).
 
-- **Onboarding**: three animated Canvas pages (chaos pile,
-  on-device scanning beam, tidy folders), a plain-language
-  privacy step *before* the system permission dialog, and a
-  live first-scan screen where found thumbnails fly into folder
-  chips — skippable to Browse at any moment.
-- **Settings**: theme/motion radios, scanned-folder management,
-  scan-notification toggle (honored by the scan worker), manual
-  rescan, in-app privacy policy, and a confirmed delete-all-data
-  (index wipe; originals untouched).
-- **Search**: animated expanding bar, debounced (180ms) FTS4
-  prefix search with sanitized queries, paged snippet results
-  with highlighted matches, category/date/tag/has-amount filter
-  chips, local recent searches with clear, and OCR line-box
-  highlighting on the detail image. FTS answers in single-digit
-  ms at 5,000 rows — well under the 200ms budget.
-- **Home / Folders / Detail**: greeting + scan-progress ring +
-  animated category cards and a paged Recent grid; folder pages
-  with sticky date headers, sort/filter, long-press multi-select
-  and an animated action bar; details with shared-element hero,
-  pinch/double-tap zoom, swipe between neighbours, and a bottom
-  sheet (extracted fields with one-tap copy/maps/link, tags, full
-  text with search highlighting). Paged, saveable-state grids
-  keep 5,000-item scrolling smooth and rotation in place.
-- **Classification & extraction**: weighted rule-based classifier
-  (editable per-language/region keyword assets in
-  `assets/keywords/`, merged by locale) with confidence scores —
-  low confidence files to the virtual *Needs review* folder, never
-  a guessed category. Amounts/currencies, dates, transaction IDs,
-  phone numbers, URLs, and addresses are extracted into
-  `extracted_fields`. User corrections are flagged and always win,
-  surviving rescans and re-OCR. Folders are virtual (database
-  only); original files stay where they are.
-- **OCR pipeline**: `OcrEngine` interface with an ML Kit (bundled,
-  fully on-device) implementation; safe downsampling, overlapping
-  tiles for very tall screenshots with merged/deduped lines; a
-  newest-first queue with limited concurrency (2), persisted retry
-  attempts and exponential backoff, permanent-failure marking, and
-  low-battery/low-storage pausing; OCR text + line bounding boxes
-  persisted (schema v3) for search highlighting.
+## Privacy model
 
-Packages: `core/` (`common`, `data`, `ui`), `domain/`, `feature/`
-(`onboarding`, `home`, `folders`, `search`, `detail`, `rules`,
-`paywall`, `settings`, `gallery`). Hilt DI, single activity,
-edge-to-edge, system splash, type-safe navigation, sealed `UiState`
-pattern, debug + R8 release build types.
+All scanning, OCR, classification, and search run locally. Subscription
+status comes from Google Play Billing; SnapSort never sees payment details.
+See [docs/release/privacy-policy.md](docs/release/privacy-policy.md).
 
-Play Billing is declared in the version catalog and wired in the
-Pro phase. ML Kit Text Recognition (bundled model) is wired here.
+## Building
 
-## Build
-
-Requires JDK 17 and the Android SDK with platform 35 installed
-(Android Studio: SDK Manager → Android 15 / API 35; Settings →
-Build Tools → Gradle → Gradle JDK = JDK 17). The Gradle 8.9
-wrapper is committed, so no local Gradle install is needed —
-the first run downloads the Gradle distribution and dependencies
-(needs network once). Android Studio locates the SDK via
-`local.properties` (`sdk.dir=...`, machine-specific, never
-committed); on the command line set `ANDROID_HOME` instead.
+Requires JDK 17 and Android SDK 37.1 (compile) / 36 (target; Android Studio's bundled JBR works;
+Gradle also auto-provisions a JDK 17 toolchain via the Foojay resolver).
 
 ```bash
-./gradlew assembleDebug installDebug
-./gradlew assembleRelease             # R8-minified release build
+./gradlew :app:assembleDebug     # debug APK (applicationId …debug)
+./gradlew :app:testDebugUnitTest # JVM unit tests
+./gradlew :app:connectedDebugAndroidTest # instrumented tests (device/emulator)
+./gradlew :app:bundleRelease     # signed release bundle (needs keystore.properties)
 ```
 
-The first successful build generates the Room schema JSON files
-under `app/schemas/` — commit them; the migration tests read them.
+Every pull request is built and tested by GitHub Actions
+([.github/workflows/build.yml](.github/workflows/build.yml)): debug/release
+builds, unit tests, lint, and the instrumented suite on emulators spanning
+API 26 (Android 8), 33 (Android 13), 34 (Android 14), and 36 (latest).
 
-The Gradle daemon JVM is pinned to JDK 17 in
-`gradle/daemon-jvm.properties` (Gradle 8.9 cannot run on newer
-JVMs such as 25); a matching JDK is auto-detected or, via the
-Foojay resolver in `settings.gradle.kts`, auto-downloaded on
-first sync. If Android Studio still reports an incompatible
-Gradle JVM, click its "Apply compatible Gradle JDK configuration
-and sync" action, or set Settings → Build Tools → Gradle →
-Gradle JDK to 17.
+Macrobenchmarks (5,000-screenshot library) and Baseline Profile generation
+live in the `:benchmark` module — see
+[docs/release/benchmarking.md](docs/release/benchmarking.md).
 
-Note: the daemon-JVM pin applies to command-line `gradlew`
-runs; Android Studio's explicitly selected Gradle JDK takes
-precedence during IDE sync, so set that selection to 17 (or
-the embedded JBR, 21) there. On JDK 25 the build scripts
-cannot even be evaluated — Gradle 8.9's embedded Kotlin
-compiler dies with `IllegalArgumentException: 25.0.4.1` from
-`JavaVersion.parse` while compiling `settings.gradle.kts`.
-Do not run the `wrapper` task to fix this (the 8.9 wrapper is
-committed); if Android Studio regenerated it locally, revert
-with `git checkout -- gradle/wrapper gradlew gradlew.bat`.
+## Releasing
 
-If a build fails, re-run with `--stacktrace` (or copy the
-"What went wrong" section plus the first error lines above
-Gradle's generic "Try:" footer) — that top section names the
-failing task and cause. Most first-sync failures are a missing
-API 35 platform or a JDK other than 17 selected in Android Studio.
+Signing, versioning, the 16 KB page-size check, and Play Console steps
+(privacy policy URL, Data safety, photo-permissions declaration) are in
+[docs/release/releasing.md](docs/release/releasing.md).
 
-## Privacy rules (non-negotiable)
+## Project layout
 
-- All OCR and classification run on the device.
-- No analytics, and no logs containing recognized text.
-- The Room database and DataStore file are excluded from cloud backup and
-  device transfer (see `backup_rules.xml` / `data_extraction_rules.xml`).
-- Original screenshot files are never moved or deleted without explicit
-  user confirmation.
+- `app/src/main/java/com/snapsort/app/domain/` — models, repository
+  interfaces, classifier/rule-engine contracts
+- `app/src/main/java/com/snapsort/app/core/data/` — Room, OCR queue,
+  scanner, classification, rules, billing, PDF export implementations
+- `app/src/main/java/com/snapsort/app/feature/` — one package per screen
+  (home, search, folders, detail, rules, settings, paywall, onboarding)
+- `app/src/main/java/com/snapsort/app/core/ui/` — theme tokens and shared
+  components
+- `app/schemas/` — exported Room schemas driving migration tests
+- `benchmark/` — macrobenchmarks + Baseline Profile generator
+- `docs/` — spike notes, billing test runbook, release documents

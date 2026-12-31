@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -53,7 +52,6 @@ fun FoldersScreen(
     viewModel: FoldersViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
 
     Scaffold(
         topBar = {
@@ -113,6 +111,10 @@ fun FoldersScreen(
                         items = uiState.folders,
                         key = { _, folder -> folder.id }
                     ) { index, folder ->
+                        val openDescription = stringResource(
+                            R.string.folder_open_description,
+                            folder.name
+                        )
                         FolderCard(
                             name = folder.name,
                             screenshotCount = folder.screenshotCount,
@@ -122,10 +124,7 @@ fun FoldersScreen(
                             onClick = { onOpenFolder(folder.id) },
                             index = index,
                             modifier = Modifier.semantics {
-                                contentDescription = context.getString(
-                                    R.string.folder_open_description,
-                                    folder.name
-                                )
+                                contentDescription = openDescription
                             }
                         )
                     }

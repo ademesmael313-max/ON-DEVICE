@@ -1,7 +1,6 @@
 package com.snapsort.app.core.data.work
 
 import android.content.Context
-import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.snapsort.app.core.common.IoDispatcher
@@ -17,7 +16,6 @@ import kotlinx.coroutines.withContext
  * battery/storage is a SUCCESS (work is resumable), not a failure —
  * the next trigger simply continues the queue.
  */
-@HiltWorker
 class OcrWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
