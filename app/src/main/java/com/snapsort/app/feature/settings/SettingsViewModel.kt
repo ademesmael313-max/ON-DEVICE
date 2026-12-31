@@ -6,6 +6,7 @@ import com.snapsort.app.core.data.preferences.UserPreferencesRepository
 import com.snapsort.app.domain.model.ReducedMotionMode
 import com.snapsort.app.domain.model.ScanProgress
 import com.snapsort.app.domain.model.ThemeMode
+import com.snapsort.app.domain.repository.BillingRepository
 import com.snapsort.app.domain.repository.ScanProgressRepository
 import com.snapsort.app.domain.repository.ScreenshotRepository
 import com.snapsort.app.domain.repository.ScreenshotScannerRepository
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -24,7 +26,8 @@ data class SettingsUiState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val reducedMotionMode: ReducedMotionMode = ReducedMotionMode.SYSTEM,
     val customFolders: Set<String> = emptySet(),
-    val notificationsEnabled: Boolean = true
+    val notificationsEnabled: Boolean = true,
+    val isPro: Boolean = false
 )
 
 /**
@@ -37,20 +40,23 @@ class SettingsViewModel @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
     private val screenshotScannerRepository: ScreenshotScannerRepository,
     private val screenshotRepository: ScreenshotRepository,
-    private val scanProgressRepository: ScanProgressRepository
+    private val scanProgressRepository: ScanProgressRepository,
+    private val billingRepository: BillingRepository
 ) : ViewModel() {
 
     val uiState: StateFlow<SettingsUiState> = combine(
         userPreferencesRepository.themeMode,
         userPreferencesRepository.reducedMotionMode,
         userPreferencesRepository.customScreenshotFolders,
-        userPreferencesRepository.notificationsEnabled
-    ) { theme, motion, customFolders, notifications ->
+        userPreferencesRepository.notificationsEnabled,
+        billingRepository.state.map { it.isPro }
+    ) { theme, motion, customFolders, notifications, isPro ->
         SettingsUiState(
             themeMode = theme,
             reducedMotionMode = motion,
             customFolders = customFolders,
-            notificationsEnabled = notifications
+            notificationsEnabled = notifications,
+            isPro = isPro
         )
     }.stateIn(
         scope = viewModelScope,

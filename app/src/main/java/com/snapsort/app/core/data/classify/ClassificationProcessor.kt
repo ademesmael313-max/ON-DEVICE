@@ -10,9 +10,11 @@ import com.snapsort.app.core.data.local.entity.toDomain
 import com.snapsort.app.core.data.local.entity.toEntity
 import com.snapsort.app.domain.classify.FieldExtractor
 import com.snapsort.app.domain.classify.RuleEngine
+import com.snapsort.app.domain.classify.RuleOutcome
 import com.snapsort.app.domain.classify.ScreenshotClassifier
 import com.snapsort.app.domain.model.ExtractedFieldType
 import com.snapsort.app.domain.model.Screenshot
+import com.snapsort.app.domain.repository.BillingRepository
 import com.snapsort.app.domain.repository.ScreenshotRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
@@ -39,10 +41,12 @@ private val classificationMutex = Mutex()
  *   are skipped entirely — automatic classification never
  *   overwrites them, and rescans don't touch existing rows at
  *   all (the gallery scanner only inserts new media ids).
- * - **User rules next.** Enabled auto-sort rules evaluate before
- *   the built-in classifier (first folder rule wins; tag and
- *   favorite actions from every match apply). The classifier
- *   only files screenshots no folder rule claimed.
+ * - **User rules next (Pro).** Enabled auto-sort rules evaluate
+ *   before the built-in classifier (first folder rule wins; tag
+ *   and favorite actions from every match apply), but only
+ *   while SnapSort Pro is active — when Pro lapses the rules
+ *   pause (their data is kept) and the classifier files alone.
+ *   The classifier only files screenshots no folder rule claimed.
  * - **Low confidence -> Needs review.** The classifier's null
  *   verdict files the screenshot in the virtual Needs review
  *   folder with `isNeedsReview = 1`, never a guessed category.
@@ -57,6 +61,7 @@ class ClassificationProcessor @Inject constructor(
     private val extractedFieldDao: ExtractedFieldDao,
     private val folderDao: FolderDao,
     private val ruleApplicationService: RuleApplicationService,
+    private val billingRepository: BillingRepository,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
 
@@ -85,7 +90,11 @@ class ClassificationProcessor @Inject constructor(
 
                 // User rules run before the built-in classifier; a
                 // folder rule, when one fires, replaces the guess.
-                val outcome = ruleApplicationService.evaluateEnabled(ocrText, amounts)
+                val outcome = if (billingRepository.currentIsPro()) {
+                    ruleApplicationService.evaluateEnabled(ocrText, amounts)
+                } else {
+                    RuleOutcome()
+                }
                 if (outcome.hasFolderOutcome) {
                     val resolvedFolderId = outcome.folderId
                         ?: outcome.category?.let { category ->

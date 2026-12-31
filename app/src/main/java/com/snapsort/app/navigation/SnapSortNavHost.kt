@@ -215,6 +215,9 @@ fun SnapSortNavHost(
                 composable<FolderDestination> {
                     FolderDetailScreen(
                         onBack = { navController.popBackStack() },
+                        onOpenPaywall = {
+                            navController.navigate(PaywallDestination)
+                        },
                         onOpenDetail = { screenshotId, siblingIds ->
                             navController.navigate(
                                 DetailDestination(
@@ -236,7 +239,10 @@ fun SnapSortNavHost(
                 }
                 composable<RulesDestination> {
                     RulesScreen(
-                        onBack = { navController.popBackStack() }
+                        onBack = { navController.popBackStack() },
+                        onOpenPaywall = {
+                            navController.navigate(PaywallDestination)
+                        }
                     )
                 }
                 composable<PaywallDestination> {

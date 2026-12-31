@@ -33,6 +33,17 @@
             android:authorities="${applicationId}.workmanager-init"
             tools:node="remove" />
 
+        <!-- Shares exported PDFs from cacheDir/exports only. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            exported="false"
+            grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <!-- Fires when MediaStore changes while the app process is
              dead; enqueues a scan and re-arms itself. -->
         <service

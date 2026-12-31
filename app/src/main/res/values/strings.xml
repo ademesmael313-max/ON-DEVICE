@@ -55,7 +55,7 @@
     <string name="settings_reduced_motion_on">On</string>
     <string name="settings_reduced_motion_off">Off</string>
     <string name="settings_privacy_title">Privacy</string>
-    <string name="settings_privacy_message">All scanning, text recognition, and sorting happen on this device. Screenshot images and recognized text are never uploaded, and no analytics contain recognized text.</string>
+    <string name="settings_privacy_message">All scanning, text recognition, and sorting happen on this device. Screenshot images and recognized text are never uploaded, and no analytics contain recognized text. Subscriptions are handled by Google Play; SnapSort only learns whether Pro is active, never your payment details.</string>
 
     <!-- Onboarding -->
 
@@ -122,9 +122,35 @@
 
     <!-- Paywall (Pro) -->
     <string name="paywall_title">SnapSort Pro</string>
-    <string name="paywall_message">Custom auto-sort rules and PDF export, about $2–4 per month. Everything still stays on your device.</string>
+    <string name="paywall_message">Custom auto-sort rules and PDF export. Everything still stays on your device.</string>
     <string name="paywall_open">See SnapSort Pro</string>
     <string name="paywall_not_now">Not now</string>
+    <string name="paywall_subscribe">Subscribe</string>
+    <string name="paywall_restore">Restore purchase</string>
+    <string name="paywall_price">%1$s per month</string>
+    <string name="paywall_renewal">Auto-renews monthly until cancelled.</string>
+    <string name="paywall_cancel_info">Cancel anytime in your Google Play subscriptions. If Pro ends, nothing is deleted — your rules, folders, tags and exports stay on this device.</string>
+    <string name="paywall_terms">Payment is charged to your Google Play account. SnapSort never sees or stores your payment details.</string>
+    <string name="paywall_active_message">SnapSort Pro is active. Thank you!</string>
+    <string name="paywall_pending_title">Payment pending</string>
+    <string name="paywall_pending_message">Your payment is still being processed — for cash or bank-transfer payments this can take a while. Pro unlocks automatically once Google confirms the payment.</string>
+    <string name="paywall_error_message">Billing is unavailable right now. Please check your connection and try again.</string>
+    <string name="pro_message">One subscription unlocks custom auto-sort rules and PDF export. Everything else stays free and on your device.</string>
+    <string name="pro_feature_rules">Custom auto-sort rules that file new screenshots for you</string>
+    <string name="pro_feature_pdf">Export selected screenshots as a PDF, with recognized text</string>
+    <string name="pro_dismiss">Got it</string>
+    <string name="settings_pro_active">Active — thank you for subscribing</string>
+
+    <!-- PDF export -->
+    <string name="folder_action_pdf">PDF</string>
+    <string name="export_title">Export as PDF</string>
+    <string name="export_message">Create one PDF from %1$d selected screenshots?</string>
+    <string name="export_include_text">Include recognized text</string>
+    <string name="export_action">Export</string>
+    <string name="export_share_title">Export PDF</string>
+    <string name="export_working_title">Creating PDF…</string>
+    <string name="export_working_message">Preparing your screenshots…</string>
+    <string name="export_failed">Could not create the PDF. Please try again.</string>
 
     <!-- Settings features -->
     <string name="settings_features_title">Features</string>
@@ -284,5 +310,5 @@
     <string name="settings_delete_button">Delete app data</string>
     <string name="settings_delete_confirm_title">Delete all app data?</string>
     <string name="settings_delete_confirm_message">This permanently removes the SnapSort library on this device. Your original screenshot files stay untouched.</string>
-    <string name="privacy_policy_body">SnapSort is designed so your screenshots never leave your phone.\n\nWhat stays on your device: scanning, text recognition, classification, and search all run locally. Indexed screenshots, recognized text, extracted fields, tags, and folders are stored only in the app\'s private storage on this device.\n\nWhat we collect: nothing. SnapSort has no accounts, no analytics, and no advertising. There is no server to upload to.\n\nPhotos permission: SnapSort asks for photo access only to find screenshots in the folders you choose. You can revoke it at any time in system Settings; SnapSort will simply stop seeing new photos.\n\nDeleting your data: use “Delete all app data” in Settings, or uninstall SnapSort, to erase the local index. Original screenshot files in your gallery are never modified or deleted by SnapSort.\n\nChanges: if this policy changes, the updated text will ship with the app version that introduces it.</string>
+    <string name="privacy_policy_body">SnapSort is designed so your screenshots never leave your phone.\n\nWhat stays on your device: scanning, text recognition, classification, and search all run locally. Indexed screenshots, recognized text, extracted fields, tags, and folders are stored only in the app\'s private storage on this device.\n\nWhat we collect: nothing. SnapSort has no accounts, no analytics, and no advertising. There is no server to upload to.\n\nPhotos permission: SnapSort asks for photo access only to find screenshots in the folders you choose. You can revoke it at any time in system Settings; SnapSort will simply stop seeing new photos.\n\nDeleting your data: use “Delete all app data” in Settings, or uninstall SnapSort, to erase the local index. Original screenshot files in your gallery are never modified or deleted by SnapSort.\n\nSubscriptions (optional): if you subscribe to SnapSort Pro, Google Play processes the payment and SnapSort receives only the subscription status (active, pending, or expired) and the price shown to you. SnapSort never sees or stores your payment card details. If a subscription ends, Pro features pause but everything on this device — your rules, folders, tags and exports — stays exactly as it is.\n\nChanges: if this policy changes, the updated text will ship with the app version that introduces it.</string>
 </resources>

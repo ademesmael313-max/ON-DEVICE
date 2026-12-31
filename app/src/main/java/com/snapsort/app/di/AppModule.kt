@@ -12,6 +12,7 @@ import com.snapsort.app.core.data.local.dao.ScreenshotDao
 import com.snapsort.app.core.data.local.dao.ScreenshotFtsDao
 import com.snapsort.app.core.data.local.dao.TagDao
 import com.snapsort.app.core.data.local.dao.RemovedMediaDao
+import com.snapsort.app.core.data.billing.PlayBillingRepository
 import com.snapsort.app.core.data.preferences.UserPreferencesRepository
 import com.snapsort.app.core.data.repository.FolderRepositoryImpl
 import com.snapsort.app.core.data.repository.ExtractedFieldRepositoryImpl
@@ -26,6 +27,7 @@ import com.snapsort.app.core.data.scanner.MediaStoreScanner
 import com.snapsort.app.core.data.work.ScanScheduler
 import com.snapsort.app.core.data.repository.ScreenshotRepositoryImpl
 import com.snapsort.app.core.data.repository.TagRepositoryImpl
+import com.snapsort.app.domain.repository.BillingRepository
 import com.snapsort.app.domain.repository.FolderRepository
 import com.snapsort.app.domain.repository.ExtractedFieldRepository
 import com.snapsort.app.domain.repository.RuleRepository
@@ -211,4 +213,15 @@ object AppModule {
     fun provideScanProgressRepository(
         @ApplicationContext context: Context
     ): ScanProgressRepository = ScanProgressRepositoryImpl(context)
+
+    /**
+     * Play Billing subscription repository (singleton process-wide:
+     * one BillingClient, auto-reconnection enabled).
+     */
+    @Provides
+    @Singleton
+    fun provideBillingRepository(
+        @ApplicationContext context: Context,
+        userPreferencesRepository: UserPreferencesRepository
+    ): BillingRepository = PlayBillingRepository(context, userPreferencesRepository)
 }

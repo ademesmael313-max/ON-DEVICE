@@ -127,7 +127,13 @@ fun SettingsScreen(
 
             SettingsCard(
                 title = stringResource(R.string.settings_features_title),
-                description = stringResource(R.string.settings_paywall_description)
+                description = stringResource(
+                    if (uiState.isPro) {
+                        R.string.settings_pro_active
+                    } else {
+                        R.string.settings_paywall_description
+                    }
+                )
             ) {
                 OutlinedButton(
                     onClick = onOpenRules,

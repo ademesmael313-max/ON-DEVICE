@@ -121,6 +121,7 @@ dependencies {
     // Images
     implementation(libs.coil.compose)
     implementation(libs.mlkit.text.recognition)
+    implementation(libs.billing)
 
     // Play Billing remains catalog-only until the Pro phase.
 

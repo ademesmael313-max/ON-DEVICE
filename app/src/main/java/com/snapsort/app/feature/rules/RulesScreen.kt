@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Rule
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -91,9 +92,11 @@ import com.snapsort.app.domain.model.RuleConditionType
 @Composable
 fun RulesScreen(
     onBack: () -> Unit,
+    onOpenPaywall: () -> Unit = {},
     viewModel: RulesViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -177,6 +180,12 @@ fun RulesScreen(
                 )
             }
 
+            if (!isPro) {
+                item {
+                    ProUpsellBanner(onClick = onOpenPaywall)
+                }
+            }
+
             if (uiState.rules.isEmpty()) {
                 item {
                     EmptyState(
@@ -210,7 +219,11 @@ fun RulesScreen(
                     canMoveUp = index > 0,
                     canMoveDown = index < uiState.rules.lastIndex,
                     onEnabledChange = { enabled ->
-                        viewModel.setRuleEnabled(rule.id, enabled)
+                        if (!enabled || isPro) {
+                            viewModel.setRuleEnabled(rule.id, enabled)
+                        } else {
+                            onOpenPaywall()
+                        }
                     },
                     onMoveUp = { viewModel.moveRule(rule.id, -1) },
                     onMoveDown = { viewModel.moveRule(rule.id, 1) },
@@ -224,7 +237,13 @@ fun RulesScreen(
                     Column {
                         PrimaryButton(
                             text = stringResource(R.string.rules_apply_existing),
-                            onClick = viewModel::applyToExisting,
+                            onClick = {
+                                if (isPro) {
+                                    viewModel.applyToExisting()
+                                } else {
+                                    onOpenPaywall()
+                                }
+                            },
                             enabled = !uiState.isApplying &&
                                 uiState.rules.any { it.isEnabled },
                             modifier = Modifier.fillMaxWidth()
@@ -251,7 +270,9 @@ fun RulesScreen(
                     tagNames = uiState.tagNames,
                     isSaving = uiState.isSaving,
                     updateDraft = viewModel::updateDraft,
-                    onSave = viewModel::saveDraft,
+                    onSave = {
+                        if (isPro) viewModel.saveDraft() else onOpenPaywall()
+                    },
                     onCancelEdit = viewModel::startNew,
                     onDelete = { showDeleteConfirm = true }
                 )
@@ -646,6 +667,42 @@ private fun RuleBuilderCard(
                         color = MaterialTheme.colorScheme.error
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProUpsellBanner(onClick: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(Spacing.Lg)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Filled.WorkspacePremium,
+                    contentDescription = stringResource(R.string.paywall_title),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.sizeIn(minWidth = 32.dp, minHeight = 32.dp)
+                )
+                Spacer(modifier = Modifier.width(Spacing.Md))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.paywall_title),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = stringResource(R.string.pro_message),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(Spacing.Md))
+            OutlinedButton(
+                onClick = onClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .sizeIn(minHeight = 48.dp)
+            ) {
+                Text(text = stringResource(R.string.paywall_open))
             }
         }
     }
