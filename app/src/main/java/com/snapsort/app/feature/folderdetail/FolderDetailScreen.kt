@@ -5,6 +5,7 @@ package com.snapsort.app.feature.folderdetail
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.core.content.FileProvider
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -43,6 +45,7 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,7 +54,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -110,6 +116,7 @@ private data class DaySection(
 fun FolderDetailScreen(
     onBack: () -> Unit,
     onOpenDetail: (Long, List<Long>) -> Unit,
+    onOpenPaywall: () -> Unit,
     sharedTransitionScope: androidx.compose.animation.SharedTransitionScope? = null,
     animatedVisibilityScope: androidx.compose.animation.AnimatedVisibilityScope? = null,
     viewModel: FolderDetailViewModel = hiltViewModel()
@@ -118,10 +125,15 @@ fun FolderDetailScreen(
     val sort by viewModel.sort.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val selectedIds by viewModel.selectedIds.collectAsStateWithLifecycle()
+    val isPro by viewModel.isPro.collectAsStateWithLifecycle()
+    val isExporting by viewModel.isExporting.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
     val requestedBefore by viewModel.mediaPermissionRequested.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var requestedThisSession by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showExportDialog by remember { mutableStateOf(false) }
+    var exportWithText by remember { mutableStateOf(true) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -145,7 +157,38 @@ fun FolderDetailScreen(
         }
     }
 
+    LaunchedEffect(viewModel) {
+        viewModel.exportEvents.collect { event ->
+            when (event) {
+                is FolderExportEvent.Ready -> {
+                    val uri = FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.fileprovider",
+                        event.file
+                    )
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "application/pdf"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URIABLE_PERMISSION)
+                    }
+                    context.startActivity(
+                        Intent.createChooser(
+                            intent,
+                            context.getString(R.string.export_share_title)
+                        )
+                    )
+                }
+                FolderExportEvent.Failed -> {
+                    snackbarHostState.showSnackbar(
+                        message = context.getString(R.string.export_failed)
+                    )
+                }
+            }
+        }
+    }
+
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -436,6 +479,17 @@ fun FolderDetailScreen(
                             }
                         )
                         SelectionAction(
+                            icon = Icons.Filled.PictureAsPdf,
+                            label = stringResource(R.string.folder_action_pdf),
+                            onClick = {
+                                if (isPro) {
+                                    showExportDialog = true
+                                } else {
+                                    onOpenPaywall()
+                                }
+                            }
+                        )
+                        SelectionAction(
                             icon = Icons.Filled.Archive,
                             label = stringResource(R.string.folder_action_archive),
                             onClick = viewModel::archiveSelected
@@ -449,6 +503,67 @@ fun FolderDetailScreen(
                 }
             }
         }
+    }
+
+    if (isExporting) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(text = stringResource(R.string.export_working_title)) },
+            text = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator()
+                    Spacer(modifier = Modifier.width(Spacing.Md))
+                    Text(text = stringResource(R.string.export_working_message))
+                }
+            },
+            confirmButton = {}
+        )
+    }
+
+    if (showExportDialog) {
+        AlertDialog(
+            onDismissRequest = { showExportDialog = false },
+            title = { Text(text = stringResource(R.string.export_title)) },
+            text = {
+                Column {
+                    Text(
+                        text = stringResource(
+                            R.string.export_message,
+                            selectedIds.size
+                        )
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.export_include_text),
+                            modifier = Modifier.weight(1f)
+                        )
+                        Switch(
+                            checked = exportWithText,
+                            onCheckedChange = { exportWithText = it }
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showExportDialog = false
+                        viewModel.exportSelected(exportWithText)
+                    },
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                ) {
+                    Text(text = stringResource(R.string.export_action))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showExportDialog = false },
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                ) {
+                    Text(text = stringResource(R.string.common_cancel))
+                }
+            }
+        )
     }
 
     if (showDeleteConfirm) {

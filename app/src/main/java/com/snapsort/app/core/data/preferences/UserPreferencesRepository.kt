@@ -36,6 +36,7 @@ class UserPreferencesRepository(
         val RECENT_SEARCHES = stringPreferencesKey("recent_searches")
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
         val OCR_FAILED_RECOVERY_DONE = booleanPreferencesKey("ocr_failed_recovery_done")
+        val PRO_ACTIVE = booleanPreferencesKey("pro_active")
     }
 
     val themeMode: Flow<ThemeMode> = context.dataStore.data
@@ -59,6 +60,10 @@ class UserPreferencesRepository(
      */
     val ocrFailedRecoveryDone: Flow<Boolean> = context.dataStore.data
         .map { prefs -> prefs[Keys.OCR_FAILED_RECOVERY_DONE] ?: false }
+
+    /** Last known Pro entitlement from Play Billing (re-verified on start). */
+    val proActive: Flow<Boolean> = context.dataStore.data
+        .map { prefs -> prefs[Keys.PRO_ACTIVE] ?: false }
 
     /** True once the photo-access dialog has been shown at least once. */
     val mediaPermissionRequested: Flow<Boolean> = context.dataStore.data
@@ -101,6 +106,10 @@ class UserPreferencesRepository(
 
     suspend fun setOcrFailedRecoveryDone(done: Boolean) {
         context.dataStore.edit { prefs -> prefs[Keys.OCR_FAILED_RECOVERY_DONE] = done }
+    }
+
+    suspend fun setProActive(active: Boolean) {
+        context.dataStore.edit { prefs -> prefs[Keys.PRO_ACTIVE] = active }
     }
 
     suspend fun setMediaPermissionRequested(requested: Boolean) {

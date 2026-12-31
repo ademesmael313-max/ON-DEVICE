@@ -9,6 +9,7 @@ import com.snapsort.app.domain.model.Folder
 import com.snapsort.app.domain.model.Rule
 import com.snapsort.app.domain.model.RuleActionType
 import com.snapsort.app.domain.model.RuleConditionType
+import com.snapsort.app.domain.repository.BillingRepository
 import com.snapsort.app.domain.repository.FolderRepository
 import com.snapsort.app.domain.repository.RuleRepository
 import com.snapsort.app.domain.repository.TagRepository
@@ -17,12 +18,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -100,11 +103,17 @@ class RulesViewModel @Inject constructor(
     private val ruleRepository: RuleRepository,
     private val ruleApplicationService: RuleApplicationService,
     private val folderRepository: FolderRepository,
-    private val tagRepository: TagRepository
+    private val tagRepository: TagRepository,
+    private val billingRepository: BillingRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RulesUiState())
     val uiState: StateFlow<RulesUiState> = _uiState.asStateFlow()
+
+    /** Pro entitlement: gates saving/enabling rules (data is kept when Pro lapses). */
+    val isPro: StateFlow<Boolean> = billingRepository.state
+        .map { it.isPro }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     private val _events = MutableSharedFlow<RulesEvent>(extraBufferCapacity = 4)
     val events: SharedFlow<RulesEvent> = _events.asSharedFlow()
@@ -184,6 +193,7 @@ class RulesViewModel @Inject constructor(
         val draft = state.draft
         if (!draft.isValid || state.isSaving) return
         viewModelScope.launch {
+            if (!billingRepository.currentIsPro()) return@launch
             _uiState.update { it.copy(isSaving = true) }
             try {
                 val existing = draft.editingId?.let { id ->
@@ -247,6 +257,9 @@ class RulesViewModel @Inject constructor(
 
     fun setRuleEnabled(id: Long, enabled: Boolean) {
         viewModelScope.launch {
+            // Enabling is Pro; disabling stays available so users
+            // can always manage their own rules.
+            if (enabled && !billingRepository.currentIsPro()) return@launch
             ruleRepository.setEnabled(id, enabled)
             if (enabled) {
                 _events.emit(RulesEvent.OfferApplyToExisting)
@@ -271,6 +284,7 @@ class RulesViewModel @Inject constructor(
     fun applyToExisting() {
         if (_uiState.value.isApplying) return
         viewModelScope.launch {
+            if (!billingRepository.currentIsPro()) return@launch
             _uiState.update { it.copy(isApplying = true) }
             val count = try {
                 ruleApplicationService.applyRulesToExisting()
