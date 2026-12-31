@@ -79,7 +79,16 @@ jobs:
           true
 
       - name: Lint
-        run: ./gradlew :app:lintDebug
+        run: ./gradlew :app:lintDebug 2>&1 | tee "$RUNNER_TEMP/lint.log"
+
+      - name: Report lint failures
+        if: always()
+        run: |
+          LOG=$(grep -A2 -E 'error:|Lint found|FAILED|What went wrong' "$RUNNER_TEMP/lint.log" 2>/dev/null | head -50 | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$LOG" ]; then echo "::error title=Lint::$LOG"; fi
+          XML=$(grep -A2 'severity="Error"' app/build/reports/lint-results-debug.xml 2>/dev/null | head -40 | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$XML" ]; then echo "::error title=Lint errors::$XML"; fi
+          true
 
       - name: Compile instrumented + benchmark tests
         run: ./gradlew :app:assembleDebugAndroidTest :benchmark:assemble
@@ -148,15 +157,21 @@ jobs:
           ram-size: 4096
           emulator-boot-timeout: 900
           cores: 4
-          script: ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=$TEST_CLASSES
+          script: |
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=$TEST_CLASSES > instrumented.log 2>&1
+            CODE=$?
+            tail -60 instrumented.log
+            exit $CODE
 
       - name: Report instrumented failures
         if: failure()
         run: |
-          find app/build/outputs/androidTest-results app/build/reports/androidTests -name '*.xml' 2>/dev/null | while read -r f; do grep -h -B1 '<failure\|<error' "$f"; done | head -30 | while IFS= read -r line; do echo "::error title=Instrumented failure::$(printf '%s' "$line" | sed 's/%/%25/g' | cut -c1-350)"; done
+          LOG=$(grep -A3 -E 'What went wrong|error:|FAILED|Exception|Timeout|BUILD' instrumented.log 2>/dev/null | tail -40 | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          if [ -n "$LOG" ]; then echo "::error title=Instrumented gradle::$LOG"; fi
+          find app/build -name '*.xml' -path '*Test*' 2>/dev/null | while read -r f; do grep -h -B1 '<failure\|<error' "$f"; done | head -30 | while IFS= read -r line; do echo "::error title=Instrumented failure::$(printf '%s' "$line" | sed 's/%/%25/g' | cut -c1-350)"; done
           DIAG=$(find app/build/outputs/androidTest-results -name '*.txt' 2>/dev/null | head -3 | while read -r f; do echo "== $f"; tail -c 1500 "$f"; done | tr '\n' ' ' | sed 's/%/%25/g' || true)
           if [ -n "$DIAG" ]; then echo "::error title=Instrumented logs::$DIAG"; fi
-          LISTING=$(find app/build/outputs/androidTest-results -maxdepth 3 2>/dev/null | head -30 | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          LISTING=$(find app/build/outputs -maxdepth 3 2>/dev/null | head -40 | tr '\n' ' ' | sed 's/%/%25/g' || true)
           if [ -n "$LISTING" ]; then echo "::error title=Instrumented results tree::$LISTING"; fi
           true
 
