@@ -63,7 +63,7 @@ jobs:
       - name: Report build failure
         if: failure()
         run: |
-          echo "::error title=Gradle build failed::$(grep -A3 -E 'What went wrong|Caused by|error:|Execution failed|requires libraries|issues were found|KspAAWorker|Internal compiler' "$RUNNER_TEMP/build.log" 2>/dev/null | head -90 | tr '\n' ' ' | sed 's/%/%25/g')"
+          echo "::error title=Gradle build failed::$(grep -A2 -E '\[ksp\]|What went wrong|Caused by|error:|Execution failed|requires libraries|issues were found|KspAAWorker|Internal compiler' "$RUNNER_TEMP/build.log" 2>/dev/null | head -150 | tr '\n' ' ' | sed 's/%/%25/g')"
 
       - name: Unit tests
         id: unit-tests
@@ -140,12 +140,12 @@ jobs:
         id: assemble
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee "$RUNNER_TEMP/build.log"
+          ./gradlew --no-daemon --info :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee "$RUNNER_TEMP/build.log"
 
       - name: Report assemble failure
         if: failure() && steps.assemble.conclusion == 'failure'
         run: |
-          echo "::error title=Gradle assemble failed::$(grep -A3 -E 'What went wrong|Caused by|error:|Execution failed|requires libraries|issues were found|KspAAWorker|Internal compiler' "$RUNNER_TEMP/build.log" 2>/dev/null | head -90 | tr '\n' ' ' | sed 's/%/%25/g')"
+          echo "::error title=Gradle assemble failed::$(grep -A2 -E '\[ksp\]|What went wrong|Caused by|error:|Execution failed|requires libraries|issues were found|KspAAWorker|Internal compiler' "$RUNNER_TEMP/build.log" 2>/dev/null | head -150 | tr '\n' ' ' | sed 's/%/%25/g')"
 
       - name: Enable KVM
         run: |
@@ -185,7 +185,7 @@ jobs:
           if [ -n "$HEAD" ]; then echo "::error title=Instrumented log head::$HEAD"; fi
           LOG=$(grep -A3 -E 'FAILURES|AssertionError|INSTRUMENTATION_CODE: -1|What went wrong|error:|FAILED|Exception|BUILD' instrumented.log 2>/dev/null | tail -40 | tr '\n' ' ' | sed 's/%/%25/g' || true)
           if [ -n "$LOG" ]; then echo "::error title=Instrumented gradle::$LOG"; fi
-          find app/build -name '*.xml' -path '*Test*' 2>/dev/null | while read -r f; do grep -h -B1 '<failure\|<error' "$f"; done | head -30 | while IFS= read -r line; do echo "::error title=Instrumented failure::$(printf '%s' "$line" | sed 's/%/%25/g' | cut -c1-350)"; done
+          { find app/build -name '*.xml' -path '*Test*' 2>/dev/null | while read -r f; do grep -h -B1 '<failure\|<error' "$f" || true; done | head -30 | while IFS= read -r line; do echo "::error title=Instrumented failure::$(printf '%s' "$line" | sed 's/%/%25/g' | cut -c1-350)"; done; } || true
           DIAG=$(find app/build/outputs/androidTest-results -name '*.txt' 2>/dev/null | head -3 | while read -r f; do echo "== $f"; tail -c 1500 "$f"; done | tr '\n' ' ' | sed 's/%/%25/g' || true)
           if [ -n "$DIAG" ]; then echo "::error title=Instrumented logs::$DIAG"; fi
           LISTING=$(find app/build/outputs -maxdepth 3 2>/dev/null | head -40 | tr '\n' ' ' | sed 's/%/%25/g' || true)
