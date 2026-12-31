@@ -27,11 +27,20 @@
         android:theme="@style/Theme.SnapSort"
         tools:targetApi="36">
 
-        <!-- Custom WorkManager configuration via Configuration.Provider -->
+        <!-- Custom WorkManager configuration via Configuration.Provider
+             (on-demand init): remove only WorkManager's App Startup
+             meta-data, keeping InitializationProvider for other
+             libraries (e.g. ProfileInstaller). -->
         <provider
-            android:name="androidx.work.impl.WorkManagerInitializer"
-            android:authorities="${applicationId}.workmanager-init"
-            tools:node="remove" />
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
 
         <!-- Shares exported PDFs from cacheDir/exports only. -->
         <provider

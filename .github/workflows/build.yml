@@ -182,10 +182,10 @@ jobs:
             echo "APP_APK=app/build/outputs/apk/debug/app-debug.apk TEST_APK=app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" >> instrumented.log
             adb install -r app/build/outputs/apk/debug/app-debug.apk >> instrumented.log 2>&1 || true
             adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk >> instrumented.log 2>&1 || true
-            adb shell am instrument -w -r -e class "$TEST_CLASSES" com.snapsort.app.test/androidx.test.runner.AndroidJUnitRunner >> instrumented.log 2>&1 || true
+            adb shell am instrument -w -r -e class "$TEST_CLASSES" com.snapsort.app.debug.test/androidx.test.runner.AndroidJUnitRunner >> instrumented.log 2>&1 || true
             adb shell pm list instrumentation >> instrumented.log 2>&1 || true
             adb shell pm list packages | grep snapsort >> instrumented.log 2>&1 || true
-            adb shell dumpsys package com.snapsort.app.test >> instrumented.log 2>&1 || true
+            adb shell dumpsys package com.snapsort.app.debug.test >> instrumented.log 2>&1 || true
             adb logcat -d -t 3000 2>/dev/null | grep -E "snapsort|AndroidJUnitRunner|FATAL|INSTRUMENTATION|ClassNotFound|AndroidRuntime|instrumentation" >> instrumented.log || true
             tail -60 instrumented.log
             grep -q "^OK (" instrumented.log || exit 1
