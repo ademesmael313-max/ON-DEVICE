@@ -11,6 +11,7 @@ import com.snapsort.app.core.data.local.dao.RuleDao
 import com.snapsort.app.core.data.local.dao.ScreenshotDao
 import com.snapsort.app.core.data.local.dao.ScreenshotFtsDao
 import com.snapsort.app.core.data.local.dao.TagDao
+import com.snapsort.app.core.data.local.dao.RemovedMediaDao
 import com.snapsort.app.core.data.preferences.UserPreferencesRepository
 import com.snapsort.app.core.data.repository.FolderRepositoryImpl
 import com.snapsort.app.core.data.repository.ExtractedFieldRepositoryImpl
@@ -80,6 +81,7 @@ object AppModule {
         ocrLineDao: com.snapsort.app.core.data.local.dao.OcrLineDao,
         extractedFieldDao: com.snapsort.app.core.data.local.dao.ExtractedFieldDao,
         folderDao: FolderDao,
+        removedMediaDao: RemovedMediaDao,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
         @DefaultDispatcher defaultDispatcher: CoroutineDispatcher
     ): ScreenshotRepository = ScreenshotRepositoryImpl(
@@ -90,6 +92,7 @@ object AppModule {
         ocrLineDao = ocrLineDao,
         extractedFieldDao = extractedFieldDao,
         folderDao = folderDao,
+        removedMediaDao = removedMediaDao,
         ioDispatcher = ioDispatcher,
         defaultDispatcher = defaultDispatcher
     )

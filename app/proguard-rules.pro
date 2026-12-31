@@ -16,5 +16,5 @@
 -keep class kotlinx.serialization.** { *; }
 
 # Keep entities (Room) — field names are referenced by generated code
--keep class com.snapsort.app.data.local.entity.** { *; }
--keep class com.snapsort.app.data.local.dao.** { *; }
+-keep class com.snapsort.app.core.data.local.entity.** { *; }
+-keep class com.snapsort.app.core.data.local.dao.** { *; }

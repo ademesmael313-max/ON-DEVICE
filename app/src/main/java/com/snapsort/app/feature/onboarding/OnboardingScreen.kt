@@ -1,4 +1,5 @@
 package com.snapsort.app.feature.onboarding
+import android.Manifest
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -54,8 +55,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.snapsort.app.R
+import androidx.compose.ui.platform.LocalContext
 import com.snapsort.app.core.common.MediaAccessState
 import com.snapsort.app.core.common.MediaPermission
+import com.snapsort.app.core.common.NotificationPermission
 import com.snapsort.app.core.ui.components.AnimatedCounter
 import com.snapsort.app.core.ui.components.PrimaryButton
 import com.snapsort.app.core.ui.components.ScanProgressRing
@@ -108,9 +111,19 @@ fun OnboardingScreen(
         step = OnboardingStep.FIRST_SCAN
     }
 
+    val context = LocalContext.current
+    val notificationLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { /* Declining only hides scan progress notifications. */ }
+
     LaunchedEffect(step) {
         if (step == OnboardingStep.FIRST_SCAN) {
             viewModel.startFirstScan()
+            // First scan starting: ask for progress notifications
+            // (API 33+). Independent of the media result above.
+            if (NotificationPermission.shouldRequest(context)) {
+                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
         }
     }
 

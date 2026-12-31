@@ -157,11 +157,15 @@ class FolderDetailViewModel @Inject constructor(
         }
     }
 
-    /** Removes index entries only; original files stay untouched. */
+    /**
+     * User-initiated "Remove from SnapSort": deletes the index
+     * rows (with all dependents) and remembers the media ids so
+     * rescans skip them forever. Original files stay untouched.
+     */
     fun deleteSelected() {
         val ids = _selectedIds.value
         viewModelScope.launch {
-            ids.forEach { screenshotRepository.delete(it) }
+            ids.forEach { screenshotRepository.removeFromIndex(it) }
             clearSelection()
         }
     }

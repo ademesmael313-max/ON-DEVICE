@@ -66,6 +66,7 @@ class SnapSortApp : Application(), Configuration.Provider {
         super.onCreate()
         appScope.launch { folderRepository.ensureBuiltIns() }
         scanScheduler.enqueuePeriodicScan()
+        scanScheduler.scheduleContentTriggerJob()
         ocrScheduler.enqueuePeriodicOcr()
         classificationScheduler.enqueuePeriodicClassification()
         // Registered unconditionally: observing needs no permission,

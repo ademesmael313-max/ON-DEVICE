@@ -10,12 +10,14 @@ import com.snapsort.app.core.data.local.dao.ScreenshotFtsDao
 import com.snapsort.app.core.data.local.dao.ExtractedFieldDao
 import com.snapsort.app.core.data.local.dao.RuleDao
 import com.snapsort.app.core.data.local.dao.TagDao
+import com.snapsort.app.core.data.local.dao.RemovedMediaDao
 import com.snapsort.app.core.data.local.dao.OcrLineDao
 import com.snapsort.app.core.data.local.entity.OcrLineEntity
 import com.snapsort.app.core.data.local.migrations.MIGRATION_1_2
 import com.snapsort.app.core.data.local.migrations.MIGRATION_2_3
 import com.snapsort.app.core.data.local.migrations.MIGRATION_3_4
 import com.snapsort.app.core.data.local.migrations.MIGRATION_4_5
+import com.snapsort.app.core.data.local.migrations.MIGRATION_5_6
 import com.snapsort.app.domain.model.ScreenshotCategory
 import com.snapsort.app.core.data.local.entity.FolderEntity
 import com.snapsort.app.core.data.local.entity.ScreenshotEntity
@@ -24,9 +26,10 @@ import com.snapsort.app.core.data.local.entity.ExtractedFieldEntity
 import com.snapsort.app.core.data.local.entity.RuleEntity
 import com.snapsort.app.core.data.local.entity.ScreenshotTag
 import com.snapsort.app.core.data.local.entity.TagEntity
+import com.snapsort.app.core.data.local.entity.RemovedMediaEntity
 
 /**
- * App database, version 5.
+ * App database, version 6.
  *
  * v1: screenshots/folders/tags + FTS search table.
  * v2 (Phase 3): `ocrStatus` + `category` on screenshots, new
@@ -37,6 +40,8 @@ import com.snapsort.app.core.data.local.entity.TagEntity
  * user-corrected flags (see `MIGRATION_3_4`).
  * v5 (Phase 3 search): FTS4/simple rebuilt as FTS5/unicode61
  * (see `MIGRATION_4_5`).
+ * v6 (Phase 4 scanning/data): unique `mediaStoreId` index
+ * (dedupe first) + `removed_media` table (see `MIGRATION_5_6`).
  * Schemas are exported to `app/schemas/` and covered by
  * migration tests; never use destructive fallback.
  */
@@ -49,9 +54,10 @@ import com.snapsort.app.core.data.local.entity.TagEntity
         ScreenshotFts::class,
         RuleEntity::class,
         ExtractedFieldEntity::class,
-        OcrLineEntity::class
+        OcrLineEntity::class,
+        RemovedMediaEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 abstract class SnapSortDatabase : RoomDatabase() {
@@ -63,13 +69,14 @@ abstract class SnapSortDatabase : RoomDatabase() {
     abstract fun ruleDao(): RuleDao
     abstract fun extractedFieldDao(): ExtractedFieldDao
     abstract fun ocrLineDao(): OcrLineDao
+    abstract fun removedMediaDao(): RemovedMediaDao
 
     companion object {
         const val DATABASE_NAME = "snapsort.db"
 
         fun create(context: Context): SnapSortDatabase =
             Room.databaseBuilder(context, SnapSortDatabase::class.java, DATABASE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build()
     }
 }

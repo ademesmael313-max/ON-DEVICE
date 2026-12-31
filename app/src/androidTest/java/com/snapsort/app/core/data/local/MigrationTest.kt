@@ -1,5 +1,6 @@
 package com.snapsort.app.core.data.local
 
+import android.database.sqlite.SQLiteConstraintException
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -8,7 +9,9 @@ import com.snapsort.app.core.data.local.migrations.MIGRATION_1_2
 import com.snapsort.app.core.data.local.migrations.MIGRATION_2_3
 import com.snapsort.app.core.data.local.migrations.MIGRATION_3_4
 import com.snapsort.app.core.data.local.migrations.MIGRATION_4_5
+import com.snapsort.app.core.data.local.migrations.MIGRATION_5_6
 import org.junit.Assert.assertEquals
+import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -191,6 +194,120 @@ class MigrationTest {
         ).use { cursor ->
             assertEquals(true, cursor.moveToFirst())
             assertEquals(1, cursor.getInt(0))
+        }
+        db.close()
+    }
+
+    @Test
+    fun migrate5To6DedupesCreatesUniqueIndexAndRemovedMedia() {
+        var db: SupportSQLiteDatabase = helper.createDatabase("migration-test-56.db", 5)
+
+        // Two rows for one media id (possible under the old
+        // non-unique index): id 1 is the keeper, id 2 the duplicate.
+        db.execSQL(
+            "INSERT INTO screenshots (" +
+                "id, mediaStoreId, contentUri, displayName, dateTakenMillis, " +
+                "dateAddedMillis, width, height, fileSizeBytes, ocrStatus, ocrText, " +
+                "ocrLanguage, category, folderId, isFavorite, isArchived, " +
+                "scannedAtMillis, ocrAttempts, categoryConfidence, isNeedsReview, " +
+                "isUserCorrected) VALUES " +
+                "(1, 9001, 'content://media/9001', 'Screenshot_9001.png', " +
+                "1700000000000, 1700000000000, 1080, 2400, 999, 'DONE', 'Keep me', " +
+                "'en', 'RECEIPT', 1, 0, 0, 1700000001000, 1, 0.9, 0, 0)"
+        )
+        db.execSQL(
+            "INSERT INTO screenshots (" +
+                "id, mediaStoreId, contentUri, displayName, dateTakenMillis, " +
+                "dateAddedMillis, width, height, fileSizeBytes, ocrStatus, ocrText, " +
+                "ocrLanguage, category, folderId, isFavorite, isArchived, " +
+                "scannedAtMillis, ocrAttempts, categoryConfidence, isNeedsReview, " +
+                "isUserCorrected) VALUES " +
+                "(2, 9001, 'content://media/9001', 'Screenshot_9001.png', " +
+                "1700000000000, 1700000000000, 1080, 2400, 999, 'DONE', 'Drop me', " +
+                "'en', 'RECEIPT', 1, 0, 0, 1700000001000, 1, 0.9, 0, 0)"
+        )
+        // Child + FTS rows belonging to the duplicate.
+        db.execSQL(
+            "INSERT INTO extracted_fields (screenshotId, type, value) " +
+                "VALUES (2, 'AMOUNT', '42')"
+        )
+        db.execSQL(
+            "INSERT INTO ocr_lines (screenshotId, text, left, top, right, " +
+                "bottom, blockIndex, lineIndex) VALUES " +
+                "(2, 'Drop me', 0, 0, 10, 10, 0, 0)"
+        )
+        db.execSQL(
+            "INSERT INTO screenshots_fts (rowid, ocrText, tagsText, folderName) " +
+                "VALUES (1, 'Keep me', '', 'Receipts')"
+        )
+        db.execSQL(
+            "INSERT INTO screenshots_fts (rowid, ocrText, tagsText, folderName) " +
+                "VALUES (2, 'Drop me', '', 'Receipts')"
+        )
+        db.close()
+
+        db = helper.runMigrationsAndValidate("migration-test-56.db", 6, true, MIGRATION_5_6)
+
+        // Earliest row wins; the duplicate is gone.
+        db.query(
+            "SELECT id, ocrText FROM screenshots WHERE mediaStoreId = 9001"
+        ).use { cursor ->
+            assertEquals(true, cursor.moveToFirst())
+            assertEquals(1L, cursor.getLong(0))
+            assertEquals("Keep me", cursor.getString(1))
+            assertEquals(false, cursor.moveToNext())
+        }
+        // Dependents of the dropped duplicate are removed with it.
+        db.query(
+            "SELECT COUNT(*) FROM extracted_fields WHERE screenshotId = 2"
+        ).use { cursor ->
+            assertEquals(true, cursor.moveToFirst())
+            assertEquals(0, cursor.getInt(0))
+        }
+        db.query(
+            "SELECT COUNT(*) FROM ocr_lines WHERE screenshotId = 2"
+        ).use { cursor ->
+            assertEquals(true, cursor.moveToFirst())
+            assertEquals(0, cursor.getInt(0))
+        }
+        db.query(
+            "SELECT COUNT(*) FROM screenshots_fts WHERE screenshots_fts MATCH 'drop*'"
+        ).use { cursor ->
+            assertEquals(true, cursor.moveToFirst())
+            assertEquals(0, cursor.getInt(0))
+        }
+        db.query(
+            "SELECT COUNT(*) FROM screenshots_fts WHERE screenshots_fts MATCH 'keep*'"
+        ).use { cursor ->
+            assertEquals(true, cursor.moveToFirst())
+            assertEquals(1, cursor.getInt(0))
+        }
+
+        // The unique index is enforced from now on.
+        try {
+            db.execSQL(
+                "INSERT INTO screenshots (" +
+                    "mediaStoreId, contentUri, displayName, dateTakenMillis, " +
+                    "dateAddedMillis, width, height, fileSizeBytes, ocrStatus, ocrText, " +
+                    "ocrLanguage, category, folderId, isFavorite, isArchived, " +
+                    "scannedAtMillis, ocrAttempts, categoryConfidence, isNeedsReview, " +
+                    "isUserCorrected) VALUES " +
+                    "(9001, 'content://media/9001', 'Screenshot_9001.png', " +
+                    "1700000000000, 1700000000000, 1080, 2400, 999, 'DONE', 'Dupe', " +
+                    "'en', 'RECEIPT', 1, 0, 0, 1700000001000, 1, 0.9, 0, 0)"
+            )
+            fail("duplicate mediaStoreId insert should fail")
+        } catch (expected: SQLiteConstraintException) {
+            // Expected: unique index rejects the duplicate.
+        }
+
+        // The removed-media table exists and accepts rows.
+        db.execSQL("INSERT INTO removed_media (mediaStoreId) VALUES (424242)")
+        db.query(
+            "SELECT mediaStoreId FROM removed_media WHERE mediaStoreId = 424242"
+        ).use { cursor ->
+            assertEquals(true, cursor.moveToFirst())
+            assertEquals(424242L, cursor.getLong(0))
         }
         db.close()
     }

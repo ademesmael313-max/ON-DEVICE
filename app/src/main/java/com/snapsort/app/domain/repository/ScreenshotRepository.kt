@@ -69,11 +69,31 @@ interface ScreenshotRepository {
     /** Insert or replace; returns the row id. Syncs the FTS row. */
     suspend fun upsert(screenshot: Screenshot): Long
 
+    /**
+     * Scan-path insert for newly discovered media: IGNORE on
+     * duplicate `mediaStoreId` (never REPLACE — that would mint a
+     * new row id and orphan FTS/lines/tags keyed by the old one).
+     * Returns the new row id, or -1 when the media id was already
+     * indexed. Syncs the FTS row for inserted rows.
+     */
+    suspend fun insertNewFromScan(screenshot: Screenshot): Long
+
     /** Update an existing row; syncs the FTS row. */
     suspend fun update(screenshot: Screenshot)
 
-    /** Delete the row, its FTS entry, and its tag links. */
+    /**
+     * Delete the row with all dependents (FTS entry, tag links,
+     * OCR lines, extracted fields). Used for internal cleanup
+     * (e.g. source file gone); the media id is NOT remembered.
+     */
     suspend fun delete(id: Long)
+
+    /**
+     * User-initiated "Remove from SnapSort": like [delete], plus
+     * records the media id so rescans skip this file forever
+     * (cleared only by [deleteAllData]). Original file untouched.
+     */
+    suspend fun removeFromIndex(id: Long)
 
     /**
      * Wipes the whole library index (screenshots, FTS, OCR lines,
