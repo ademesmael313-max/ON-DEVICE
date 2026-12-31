@@ -45,7 +45,7 @@ See [docs/release/privacy-policy.md](docs/release/privacy-policy.md).
 
 ## Building
 
-Requires JDK 17 and Android SDK 36 (Android Studio's bundled JBR works;
+Requires JDK 17 and Android SDK 37 (compile) / 36 (target; Android Studio's bundled JBR works;
 Gradle also auto-provisions a JDK 17 toolchain via the Foojay resolver).
 
 ```bash

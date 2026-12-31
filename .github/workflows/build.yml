@@ -53,7 +53,7 @@ jobs:
       - name: Set up Android SDK 36
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platforms;android-36 build-tools;36.0.0'
+          packages: 'platforms;android-37 build-tools;37.0.0 build-tools;35.0.0'
 
       - name: Build debug, release and app bundle
         run: |
@@ -64,7 +64,7 @@ jobs:
       - name: Report build failure
         if: failure()
         run: |
-          echo "::error title=Gradle build failed::$(grep -A8 'What went wrong' "$RUNNER_TEMP/build.log" 2>/dev/null | head -25 | tr '\n' ' ' | sed 's/%/%25/g')"
+          echo "::error title=Gradle build failed::$(grep -E 'What went wrong|requires libraries|issues were found' "$RUNNER_TEMP/build.log" 2>/dev/null | head -45 | tr '\n' ' ' | sed 's/%/%25/g')"
 
       - name: Unit tests
         run: ./gradlew :app:testDebugUnitTest
@@ -109,7 +109,7 @@ jobs:
       - name: Set up Android SDK 36
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platforms;android-36 build-tools;36.0.0'
+          packages: 'platforms;android-37 build-tools;37.0.0 build-tools;35.0.0'
 
       - name: Assemble app first (generates Room schemas for androidTest assets)
         run: |
