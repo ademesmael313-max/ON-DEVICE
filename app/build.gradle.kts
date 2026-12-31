@@ -25,9 +25,9 @@ android {
     namespace = "com.snapsort.app"
     // API 37.1: current AndroidX libraries (Compose 1.13.1) require
     // compileSdk 37.1+. targetSdk stays 36, Play's minimum for updates.
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
+    // Old-DSL minor form (android.newDsl=false, see gradle.properties).
+    compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "com.snapsort.app"

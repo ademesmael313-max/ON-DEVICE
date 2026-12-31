@@ -26,9 +26,8 @@ plugins {
 
 android {
     namespace = "com.snapsort.benchmark"
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
+    compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         minSdk = 28
