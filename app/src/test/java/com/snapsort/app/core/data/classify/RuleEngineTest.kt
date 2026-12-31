@@ -1,5 +1,6 @@
 package com.snapsort.app.core.data.classify
 
+import com.snapsort.app.domain.classify.RuleEngine
 import com.snapsort.app.domain.model.Rule
 import com.snapsort.app.domain.model.RuleActionType
 import com.snapsort.app.domain.model.RuleConditionType
