@@ -20,7 +20,7 @@ import androidx.room.PrimaryKey
  * per character. Switched from FTS4's default `simple` tokenizer
  * in DB v5 (see MIGRATION_4_5, which rebuilds the index).
  */
-@Fts5
+// @Fts5 removed temporarily for KSP bisect (diagnostic only)
 @Entity(tableName = "screenshots_fts")
 data class ScreenshotFts(
     @PrimaryKey @ColumnInfo(name = "rowid") val rowid: Long,
