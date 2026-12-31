@@ -162,9 +162,10 @@ jobs:
           # androidTest sources in play and Room fails with MissingType.
           # Both APKs are prebuilt by the assemble step above.
           script: |
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell am instrument -w -r -e class "$TEST_CLASSES" com.snapsort.app.test/androidx.test.runner.AndroidJUnitRunner > instrumented.log 2>&1
+            { pwd; ls -R app/build/outputs 2>&1 | head -40; find app/build -name '*.apk' 2>/dev/null; adb devices; } > instrumented.log 2>&1
+            adb install -r app/build/outputs/apk/debug/app-debug.apk >> instrumented.log 2>&1 || true
+            adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk >> instrumented.log 2>&1 || true
+            adb shell am instrument -w -r -e class "$TEST_CLASSES" com.snapsort.app.test/androidx.test.runner.AndroidJUnitRunner >> instrumented.log 2>&1 || true
             tail -60 instrumented.log
             grep -q "^OK (" instrumented.log || exit 1
 
