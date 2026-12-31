@@ -53,13 +53,18 @@ jobs:
       - name: Set up Android SDK 36
         uses: android-actions/setup-android@v3
         with:
-          api-level: 36
           packages: 'platforms;android-36 build-tools;36.0.0'
 
       - name: Build debug, release and app bundle
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug :app:assembleRelease :app:bundleRelease
+          ./gradlew :app:assembleDebug :app:assembleRelease :app:bundleRelease 2>&1 | tee "$RUNNER_TEMP/build.log"
+          exit ${PIPESTATUS[0]}
+
+      - name: Report build failure
+        if: failure()
+        run: |
+          echo "::error title=Gradle build failed::$(grep -A8 'What went wrong' "$RUNNER_TEMP/build.log" 2>/dev/null | head -25 | tr '\n' ' ' | sed 's/%/%25/g')"
 
       - name: Unit tests
         run: ./gradlew :app:testDebugUnitTest
@@ -100,6 +105,11 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
+
+      - name: Set up Android SDK 36
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-36 build-tools;36.0.0'
 
       - name: Assemble app first (generates Room schemas for androidTest assets)
         run: |
