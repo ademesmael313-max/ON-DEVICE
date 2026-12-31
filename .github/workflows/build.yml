@@ -184,6 +184,12 @@ jobs:
             grep -i -B3 -A3 "WorkManagerInitializer" app/build/outputs/logs/manifest-merger-debug-report.txt >> instrumented.log 2>&1 || true
             grep -i -B3 -A3 "InitializationProvider" app/build/outputs/logs/manifest-merger-debug-report.txt >> instrumented.log 2>&1 || true
             echo "===MERGER-END===" >> instrumented.log
+            echo "===DEX-BEGIN===" >> instrumented.log
+            echo "DEXCOUNT-HILTMODULE:" >> instrumented.log
+            unzip -p app/build/outputs/apk/debug/app-debug.apk 'classes*.dex' 2>/dev/null | strings | grep -c "ScanWorker_HiltModule" >> instrumented.log || true
+            echo "DEXCOUNT-FQCNKEY:" >> instrumented.log
+            unzip -p app/build/outputs/apk/debug/app-debug.apk 'classes*.dex' 2>/dev/null | strings | grep -x "com.snapsort.app.core.data.work.ScanWorker" | wc -l >> instrumented.log || true
+            echo "===DEX-END===" >> instrumented.log
             adb install -r app/build/outputs/apk/debug/app-debug.apk >> instrumented.log 2>&1 || true
             adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk >> instrumented.log 2>&1 || true
             adb shell am instrument -w -r -e class "$TEST_CLASSES" com.snapsort.app.debug.test/androidx.test.runner.AndroidJUnitRunner >> instrumented.log 2>&1 || true
@@ -201,7 +207,7 @@ jobs:
           if [ -n "$HEAD" ]; then echo "::error title=Instrumented log head::$HEAD"; fi
           TAIL=$(tail -70 instrumented.log 2>/dev/null | tr '\n' ' ' | sed 's/%/%25/g' || true)
           if [ -n "$TAIL" ]; then echo "::error title=Instrumented log tail::$TAIL"; fi
-          DUMP=$(awk '/===MERGER-BEGIN===/,/===MERGER-END===/' instrumented.log 2>/dev/null | head -40 | tr '\n' ' ' | sed 's/%/%25/g' || true)
+          DUMP=$(awk '/===MERGER-BEGIN===/,/===DEX-END===/' instrumented.log 2>/dev/null | head -60 | tr '\n' ' ' | sed 's/%/%25/g' || true)
           if [ -n "$DUMP" ]; then echo "::error title=ManifestDex::$DUMP"; fi
           INSTALLS=$(grep -E "APP_APK=|TEST_APK=|Performing|Success|Failure|INSTALL|error:" instrumented.log 2>/dev/null | head -20 | tr '\n' ' ' | sed 's/%/%25/g' || true)
           if [ -n "$INSTALLS" ]; then echo "::error title=Installs::$INSTALLS"; fi

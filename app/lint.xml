@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<lint>
+<issues format="6" by="lint 9.5.3">
     <!--
       LocalContextGetResourceValue (newer Compose lint, Error severity):
       flags context.getString(...) where context comes from
@@ -13,4 +13,4 @@
       non-composable resource API becomes available.
     -->
     <issue id="LocalContextGetResourceValue" severity="ignore" />
-</lint>
+</issues>
