@@ -37,6 +37,12 @@ interface RuleDao {
     @Query("DELETE FROM rules WHERE id = :id")
     suspend fun deleteById(id: Long)
 
+    @Query("SELECT * FROM rules WHERE isEnabled = 1 ORDER BY sortOrder ASC, createdAtMillis ASC")
+    suspend fun getEnabledList(): List<RuleEntity>
+
+    @Query("UPDATE rules SET sortOrder = :sortOrder WHERE id = :id")
+    suspend fun updateSortOrder(id: Long, sortOrder: Int)
+
     @Query("SELECT COUNT(*) FROM rules")
     suspend fun count(): Int
 }

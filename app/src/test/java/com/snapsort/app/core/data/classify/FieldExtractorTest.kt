@@ -39,6 +39,9 @@ class FieldExtractorTest {
             "1,200.50 ETB" to "1200.50 ETB",
             "ETB 12,500" to "12500 ETB",
             "12,500 ETB" to "12500 ETB",
+            "5000 ብር" to "5000 ETB",
+            "12,500 ብር" to "12500 ETB",
+            "5000ብር" to "5000 ETB",
             "\$1,200" to "1200 USD",
             "\$5000" to "5000 USD",
             "\$42.50" to "42.50 USD",
@@ -59,6 +62,7 @@ class FieldExtractorTest {
         // The exact reported misreads:
         assertTrue(values("ETB 5,000", ExtractedFieldType.AMOUNT).none { it == "5 ETB" })
         assertTrue(values("5,000 ETB", ExtractedFieldType.AMOUNT).none { it == "000 ETB" })
+        assertTrue(values("5,000 ብር", ExtractedFieldType.AMOUNT).none { it == "000 ETB" })
         assertTrue(values("\$1,200", ExtractedFieldType.AMOUNT).none { it == "1 USD" })
     }
 

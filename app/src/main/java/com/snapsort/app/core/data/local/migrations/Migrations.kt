@@ -269,3 +269,23 @@ val MIGRATION_5_6: Migration = object : Migration(5, 6) {
         )
     }
 }
+
+/**
+ * v6 -> v7 (Phase 6 rules): extend `rules` with the builder's
+ * condition/action model. Existing keyword rules become
+ * TEXT_CONTAINS + MOVE_TO_FOLDER by default (constant defaults
+ * keep every row valid); the new columns mirror the entity
+ * defaults exactly (see `RuleEntity`).
+ */
+val MIGRATION_6_7: Migration = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "ALTER TABLE `rules` ADD COLUMN `conditionType` TEXT NOT NULL DEFAULT 'TEXT_CONTAINS'"
+        )
+        db.execSQL("ALTER TABLE `rules` ADD COLUMN `amountThreshold` REAL")
+        db.execSQL(
+            "ALTER TABLE `rules` ADD COLUMN `actionType` TEXT NOT NULL DEFAULT 'MOVE_TO_FOLDER'"
+        )
+        db.execSQL("ALTER TABLE `rules` ADD COLUMN `tagName` TEXT")
+    }
+}

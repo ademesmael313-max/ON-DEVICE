@@ -18,6 +18,7 @@ import com.snapsort.app.core.data.local.migrations.MIGRATION_2_3
 import com.snapsort.app.core.data.local.migrations.MIGRATION_3_4
 import com.snapsort.app.core.data.local.migrations.MIGRATION_4_5
 import com.snapsort.app.core.data.local.migrations.MIGRATION_5_6
+import com.snapsort.app.core.data.local.migrations.MIGRATION_6_7
 import com.snapsort.app.domain.model.ScreenshotCategory
 import com.snapsort.app.core.data.local.entity.FolderEntity
 import com.snapsort.app.core.data.local.entity.ScreenshotEntity
@@ -29,7 +30,7 @@ import com.snapsort.app.core.data.local.entity.TagEntity
 import com.snapsort.app.core.data.local.entity.RemovedMediaEntity
 
 /**
- * App database, version 6.
+ * App database, version 7.
  *
  * v1: screenshots/folders/tags + FTS search table.
  * v2 (Phase 3): `ocrStatus` + `category` on screenshots, new
@@ -42,6 +43,8 @@ import com.snapsort.app.core.data.local.entity.RemovedMediaEntity
  * (see `MIGRATION_4_5`).
  * v6 (Phase 4 scanning/data): unique `mediaStoreId` index
  * (dedupe first) + `removed_media` table (see `MIGRATION_5_6`).
+ * v7 (Phase 6 rules): condition/action columns on `rules`
+ * (see `MIGRATION_6_7`).
  * Schemas are exported to `app/schemas/` and covered by
  * migration tests; never use destructive fallback.
  */
@@ -57,7 +60,7 @@ import com.snapsort.app.core.data.local.entity.RemovedMediaEntity
         OcrLineEntity::class,
         RemovedMediaEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = true
 )
 abstract class SnapSortDatabase : RoomDatabase() {
@@ -76,7 +79,7 @@ abstract class SnapSortDatabase : RoomDatabase() {
 
         fun create(context: Context): SnapSortDatabase =
             Room.databaseBuilder(context, SnapSortDatabase::class.java, DATABASE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .build()
     }
 }
@@ -101,6 +104,18 @@ object BuiltInFolders {
         ScreenshotCategory.CHAT -> CHATS_ID
         ScreenshotCategory.CODE_TICKET -> CODES_ID
         ScreenshotCategory.OTHER -> OTHER_ID
+    }
+
+    /** Inverse of [folderIdForCategory]; null for custom folders. */
+    fun categoryForFolderId(folderId: Long): ScreenshotCategory? = when (folderId) {
+        RECEIPTS_ID -> ScreenshotCategory.RECEIPT
+        TRANSFERS_ID -> ScreenshotCategory.MONEY_TRANSFER
+        ADDRESSES_ID -> ScreenshotCategory.ADDRESS
+        NOTES_ID -> ScreenshotCategory.NOTE
+        CHATS_ID -> ScreenshotCategory.CHAT
+        CODES_ID -> ScreenshotCategory.CODE_TICKET
+        OTHER_ID -> ScreenshotCategory.OTHER
+        else -> null
     }
 
     fun defaults(nowMillis: Long): List<FolderEntity> = listOf(

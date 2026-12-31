@@ -18,4 +18,7 @@ interface RuleRepository {
     suspend fun delete(id: Long)
 
     suspend fun setEnabled(id: Long, isEnabled: Boolean)
+
+    /** Persist a new priority order (ids in desired order). */
+    suspend fun reorder(idsInOrder: List<Long>)
 }
