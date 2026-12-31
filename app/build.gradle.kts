@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
+    // Kotlin via AGP 9 built-in Kotlin (no kotlin-android plugin);
+    // KGP aligns to the kotlin-compose declaration's version (2.3.21).
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)

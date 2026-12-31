@@ -1,8 +1,8 @@
 [versions]
-agp = "8.13.2"
+agp = "9.3.0"
 kotlin = "2.3.21"
 ksp = "2.3.7"
-hilt = "2.58"
+hilt = "2.59.2"
 hiltNavigationCompose = "1.2.0"
 hiltWork = "1.2.0"
 kotlinxSerialization = "1.7.3"
@@ -78,7 +78,6 @@ androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-co
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-test = { id = "com.android.test", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }

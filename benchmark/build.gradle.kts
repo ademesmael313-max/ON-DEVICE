@@ -16,7 +16,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // 5,000 screenshots into DCIM/Screenshots first.
 plugins {
     alias(libs.plugins.android.test)
-    alias(libs.plugins.kotlin.android)
     // Note: the androidx.benchmark Gradle plugin is for microbenchmark
     // library modules only — macrobenchmarks in a com.android.test
     // module do not need it; the baselineprofile plugin above creates
