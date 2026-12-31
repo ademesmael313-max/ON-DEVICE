@@ -156,6 +156,15 @@ interface ScreenshotDao {
     @Query("UPDATE screenshots SET ocrStatus = 'PENDING' WHERE ocrStatus = 'PROCESSING'")
     suspend fun resetProcessingToPending()
 
+    /**
+     * One-time recovery for rows exhausted to FAILED by an older
+     * OCR build: back to PENDING with a fresh attempt budget so
+     * the fixed pipeline retries them. Called at most once per
+     * recovery version (guarded by a preference flag in OcrQueue).
+     */
+    @Query("UPDATE screenshots SET ocrStatus = 'PENDING', ocrAttempts = 0 WHERE ocrStatus = 'FAILED'")
+    suspend fun resetFailedToPending()
+
     @Query("UPDATE screenshots SET ocrStatus = :ocrStatus, ocrAttempts = :attempts WHERE id = :id")
     suspend fun updateOcrStatus(id: Long, ocrStatus: String, attempts: Int)
 
