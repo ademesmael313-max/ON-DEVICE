@@ -21,9 +21,11 @@ val keystoreProperties = Properties().apply {
 
 android {
     namespace = "com.snapsort.app"
-    // 37: current AndroidX libraries are compiled against API 37.
-    // targetSdk stays 36, which is Play's minimum for updates.
-    compileSdk = 37
+    // API 37.1: current AndroidX libraries (Compose 1.13.1) require
+    // compileSdk 37.1+. targetSdk stays 36, Play's minimum for updates.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.snapsort.app"
