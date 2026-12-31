@@ -11,6 +11,7 @@ import com.snapsort.app.domain.repository.ScanProgressRepository
 import com.snapsort.app.domain.repository.ScreenshotRepository
 import com.snapsort.app.domain.repository.ScreenshotScannerRepository
 import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -61,6 +62,7 @@ class HomeViewModel @Inject constructor(
     val recentPaging: StateFlow<PagingData<Screenshot>> =
         screenshotRepository.pagingAll()
             .catch { emit(PagingData.empty()) }
+            .cachedIn(viewModelScope)
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),

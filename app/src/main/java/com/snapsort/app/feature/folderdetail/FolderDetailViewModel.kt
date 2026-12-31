@@ -11,6 +11,7 @@ import com.snapsort.app.domain.model.ScreenshotSort
 import com.snapsort.app.domain.repository.FolderRepository
 import com.snapsort.app.domain.repository.ScreenshotRepository
 import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import com.snapsort.app.navigation.FolderDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -82,6 +83,7 @@ class FolderDetailViewModel @Inject constructor(
                 hasTextOnly = filter == FolderItemFilter.WITH_TEXT
             )
         }.catch { emit(PagingData.empty()) }
+            .cachedIn(viewModelScope)
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
