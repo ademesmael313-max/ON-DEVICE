@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.work.ListenableWorker
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
-import dagger.assisted.AssistedFactory
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -14,22 +13,32 @@ import dagger.hilt.components.SingletonComponent
  * Bridge between WorkManager and Hilt-assisted workers.
  *
  * The workers' `@AssistedInject` constructors make Dagger generate
- * `*_Factory` assisted factories. This factory resolves them
- * through a Hilt entry point and dispatches by class name, so
- * worker creation needs no generated multibinding map (and no
- * androidx.hilt annotation processors).
+ * `*_Factory` classes with a `create(Context, WorkerParameters)`
+ * method. This factory resolves them through a Hilt entry point
+ * and dispatches by worker class name, so worker creation needs
+ * no generated multibinding map (and no androidx.hilt annotation
+ * processors).
  */
 class AssistedWorkerFactory(context: Context) : WorkerFactory() {
 
-    private val factories: Map<String, AssistedFactory<out ListenableWorker>> =
+    private val creators: Map<String, (Context, WorkerParameters) -> ListenableWorker> =
         EntryPointAccessors.fromApplication(
             context,
             WorkerFactoriesEntryPoint::class.java
         ).let { entryPoint ->
+            val scanFactory = entryPoint.scanWorkerFactory()
+            val ocrFactory = entryPoint.ocrWorkerFactory()
+            val classificationFactory = entryPoint.classificationWorkerFactory()
             mapOf(
-                ScanWorker::class.java.name to entryPoint.scanWorkerFactory(),
-                OcrWorker::class.java.name to entryPoint.ocrWorkerFactory(),
-                ClassificationWorker::class.java.name to entryPoint.classificationWorkerFactory()
+                ScanWorker::class.java.name to { appContext: Context, params: WorkerParameters ->
+                    scanFactory.create(appContext, params)
+                },
+                OcrWorker::class.java.name to { appContext: Context, params: WorkerParameters ->
+                    ocrFactory.create(appContext, params)
+                },
+                ClassificationWorker::class.java.name to { appContext: Context, params: WorkerParameters ->
+                    classificationFactory.create(appContext, params)
+                }
             )
         }
 
@@ -38,7 +47,7 @@ class AssistedWorkerFactory(context: Context) : WorkerFactory() {
         workerClassName: String,
         workerParameters: WorkerParameters
     ): ListenableWorker? =
-        factories[workerClassName]?.create(appContext, workerParameters)
+        creators[workerClassName]?.invoke(appContext, workerParameters)
 }
 
 @EntryPoint
