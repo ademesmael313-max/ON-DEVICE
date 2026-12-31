@@ -18,6 +18,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Phase 5 spike only: Tesseract4Android (androidTest benchmark).
+        maven { url = uri("https://jitpack.io") }
     }
 }
 rootProject.name = "SnapSort"

@@ -130,5 +130,7 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.room.testing)
+    // Phase 5 spike only (benchmark harness; not in the app APK).
+    androidTestImplementation(libs.tesseract4android)
     androidTestImplementation(libs.kotlinx.coroutines.test)
 }
