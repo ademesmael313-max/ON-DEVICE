@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
@@ -195,7 +196,7 @@ fun RulesScreen(
                         message = stringResource(R.string.rules_empty_message),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(220.dp)
+                            .heightIn(min = 220.dp)
                     )
                 }
             }

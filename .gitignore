@@ -10,3 +10,9 @@ captures/
 .cxx/
 *.apk
 *.aab
+
+# Release signing (never commit)
+keystore.properties
+*.jks
+*.keystore
+/benchmark/build/

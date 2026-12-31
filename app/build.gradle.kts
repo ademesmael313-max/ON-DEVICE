@@ -5,22 +5,44 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.baselineprofile)
+}
+
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
+
+// Release signing keys live in keystore.properties (gitignored, local
+// only). Without it, release builds stay unsigned (CI, local checks).
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
 }
 
 android {
     namespace = "com.snapsort.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.snapsort.app"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
-        versionName = "1.0.0-phase1"
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    signingConfigs {
+        if (keystoreProperties.isNotEmpty()) {
+            create("release") {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
         }
     }
 
@@ -34,6 +56,7 @@ android {
         }
         release {
             // R8 is the minifier behind isMinifyEnabled in AGP 8.x.
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -46,9 +69,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = "17"
     }
     sourceSets {
         // Exported Room schemas live in app/schemas/ and are served
@@ -69,6 +89,20 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
+// Baseline Profiles: one merged profile for all variants, generated
+// on demand with :app:generateBaselineProfile (needs a device) and
+// committed under src/main/generated/baselineProfiles.
+baselineProfile {
+    mergeIntoMain = true
+    saveInSrc = true
 }
 
 // Room schema export: generated JSON schemas land in app/schemas/
@@ -122,8 +156,8 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.mlkit.text.recognition)
     implementation(libs.billing)
-
-    // Play Billing remains catalog-only until the Pro phase.
+    // Installs the generated Baseline Profile on first launch.
+    implementation(libs.androidx.profileinstaller)
 
     // Tests
     testImplementation(libs.junit)
@@ -134,4 +168,8 @@ dependencies {
     // Phase 5 spike only (benchmark harness; not in the app APK).
     androidTestImplementation(libs.tesseract4android)
     androidTestImplementation(libs.kotlinx.coroutines.test)
+    // Compose UI tests (onboarding / search / folders flows).
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.uiautomator)
+    debugImplementation(libs.compose.ui.test.manifest)
 }

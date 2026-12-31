@@ -25,7 +25,7 @@
         android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.SnapSort"
-        tools:targetApi="35">
+        tools:targetApi="36">
 
         <!-- Custom WorkManager configuration via Configuration.Provider -->
         <provider

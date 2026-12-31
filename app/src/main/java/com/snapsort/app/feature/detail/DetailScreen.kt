@@ -833,7 +833,7 @@ private fun highlightedText(text: String, query: String?, highlightColor: Color)
 private fun copyText(context: Context, text: String) {
     if (text.isBlank()) return
     val clipboard = context.getSystemService(ClipboardManager::class.java)
-    clipboard?.setPrimaryClip(ClipData.newPlainText("SnapSort", text))
+    clipboard?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.app_name), text))
     Toast.makeText(context, R.string.detail_copied, Toast.LENGTH_SHORT).show()
 }
 
