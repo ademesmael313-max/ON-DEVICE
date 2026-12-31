@@ -24,15 +24,7 @@ env:
   # Instrumented classes run on emulators. TesseractSpikeTest is
   # deliberately excluded: it is a manual Phase 5 harness that
   # reads host-provided files (see docs/amharic-ocr-spike.md).
-  TEST_CLASSES: >-
-    com.snapsort.app.ui.OnboardingFlowTest,
-    com.snapsort.app.ui.SearchFlowTest,
-    com.snapsort.app.ui.FoldersFlowTest,
-    com.snapsort.app.core.data.local.MigrationTest,
-    com.snapsort.app.core.data.local.ScreenshotDaoTest,
-    com.snapsort.app.core.data.ocr.OcrPipelineTest,
-    com.snapsort.app.core.data.repository.TagRepositoryImplTest,
-    com.snapsort.app.core.data.rules.RuleApplicationTest
+  TEST_CLASSES: "com.snapsort.app.ui.OnboardingFlowTest,com.snapsort.app.ui.SearchFlowTest,com.snapsort.app.ui.FoldersFlowTest,com.snapsort.app.core.data.local.MigrationTest,com.snapsort.app.core.data.local.ScreenshotDaoTest,com.snapsort.app.core.data.ocr.OcrPipelineTest,com.snapsort.app.core.data.repository.TagRepositoryImplTest,com.snapsort.app.core.data.rules.RuleApplicationTest"
 
 jobs:
   build:
@@ -68,10 +60,11 @@ jobs:
           echo "::error title=Gradle build failed::$(grep -A3 -E 'What went wrong|Caused by|error:|Execution failed|requires libraries|issues were found|KspAAWorker|Internal compiler' "$RUNNER_TEMP/build.log" 2>/dev/null | head -90 | tr '\n' ' ' | sed 's/%/%25/g')"
 
       - name: Unit tests
+        id: unit-tests
         run: ./gradlew :app:testDebugUnitTest 2>&1 | tee "$RUNNER_TEMP/unit.log"
 
       - name: Report unit test failures
-        if: always()
+        if: always() && steps.unit-tests.conclusion == 'failure'
         run: |
           LOG=$(grep -A3 -E 'What went wrong|error:|Execution failed|FAILED' "$RUNNER_TEMP/unit.log" 2>/dev/null | head -60 | tr '\n' ' ' | sed 's/%/%25/g' || true)
           if [ -n "$LOG" ]; then echo "::error title=Unit tests::Unit test step output: $LOG"; fi
@@ -79,10 +72,11 @@ jobs:
           true
 
       - name: Lint
+        id: lint
         run: ./gradlew :app:lintDebug 2>&1 | tee "$RUNNER_TEMP/lint.log"
 
       - name: Report lint failures
-        if: always()
+        if: always() && steps.lint.conclusion == 'failure'
         run: |
           LOG=$(grep -A2 -E 'error:|Lint found|FAILED|What went wrong' "$RUNNER_TEMP/lint.log" 2>/dev/null | head -50 | tr '\n' ' ' | sed 's/%/%25/g' || true)
           if [ -n "$LOG" ]; then echo "::error title=Lint::$LOG"; fi
@@ -91,7 +85,13 @@ jobs:
           true
 
       - name: Compile instrumented + benchmark tests
-        run: ./gradlew :app:assembleDebugAndroidTest :benchmark:assemble
+        id: compile-tests
+        run: ./gradlew :app:assembleDebugAndroidTest :benchmark:assemble 2>&1 | tee "$RUNNER_TEMP/compile.log"
+
+      - name: Report compile failure
+        if: always() && steps.compile-tests.conclusion == 'failure'
+        run: |
+          echo "::error title=Compile failed::$(grep -A3 -E 'What went wrong|error:|e: |FAILED|Execution failed' "$RUNNER_TEMP/compile.log" 2>/dev/null | head -80 | tr '\n' ' ' | sed 's/%/%25/g')"
 
       - name: Upload artifacts
         if: always()
@@ -158,7 +158,7 @@ jobs:
           emulator-boot-timeout: 900
           cores: 4
           script: |
-            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=$TEST_CLASSES > instrumented.log 2>&1
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class="$TEST_CLASSES" > instrumented.log 2>&1
             CODE=$?
             tail -60 instrumented.log
             exit $CODE
