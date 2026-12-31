@@ -1,7 +1,6 @@
 package com.snapsort.app.core.data.work
 
 import android.content.Context
-import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.snapsort.app.core.common.IoDispatcher
@@ -18,7 +17,6 @@ import kotlinx.coroutines.withContext
  * cleanly (success, resumable) when the device gate trips —
  * same low-battery/low-storage policy as OCR.
  */
-@HiltWorker
 class ClassificationWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,

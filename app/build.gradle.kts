@@ -146,9 +146,7 @@ dependencies {
     // DI
     implementation(libs.hilt.android)
     implementation(libs.androidx.workmanager)
-    implementation(libs.androidx.hilt.work)
     ksp(libs.hilt.compiler)
-    ksp(libs.androidx.hilt.compiler)
 
     // Data: Room + DataStore + Coroutines
     implementation(libs.androidx.room.runtime)
